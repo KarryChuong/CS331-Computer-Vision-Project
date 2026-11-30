@@ -84,68 +84,65 @@ for item in catalog:
     ),
     (
         "code",
-        '''# Ô 3. Cài đặt Gradio & Khởi tạo Single-Load Model Caching (1 lần duy nhất)
-# Cài đặt Gradio (>=4.44 hỗ trợ gr.ImageSlider mượt mà)
-sh(sys.executable, "-m", "pip", "install", "-q", "gradio>=4.44.0", "scikit-image", "Pillow", "numpy")
-
+        '''# Ô 3. Cài đặt Gradio & Thiết lập môi trường thực thi (Tránh xung đột Python 3.11 vs 3.12)
 DEMO_PYTHON = sys.executable
+
 if ENABLE_LIVE_GPU_MODELS and sys.platform == "linux" and shutil.which("nvidia-smi"):
-    # Thiết lập môi trường GPU và tải trọng số nếu chưa có
-    if not (PROJECT / "ckpt/sam_vit_h_4b8939.pth").is_file():
+    # Thiết lập .venv-gpu (Python 3.12) và tải trọng số 1 lần duy nhất nếu chưa có
+    if not (PROJECT / "ckpt/sam_vit_h_4b8939.pth").is_file() or not (PROJECT / ".venv-gpu/bin/python").is_file():
         sh(sys.executable, "scripts/setup_colab.py")
     venv_py = PROJECT / ".venv-gpu/bin/python"
     if venv_py.is_file():
+        # Cài Gradio trực tiếp vào .venv-gpu (không trộn site-packages 3.12 vào kernel Colab)
         sh(str(venv_py), "-m", "pip", "install", "-q", "gradio>=4.44.0")
         DEMO_PYTHON = str(venv_py)
-        site_pkgs = next((PROJECT / ".venv-gpu/lib").glob("python*/site-packages"), None)
-        if site_pkgs and str(site_pkgs) not in sys.path:
-            sys.path.insert(0, str(site_pkgs))
-        for vpath in (
-            PROJECT / "vendor/InstaOrder",
-            PROJECT / "vendor/Grounded-Segment-Anything",
-            PROJECT / "vendor/Grounded-Segment-Anything/GroundingDINO",
-            PROJECT / "vendor/recognize-anything",
-            PROJECT / "vendor/CLIP",
-        ):
-            if vpath.is_dir() and str(vpath) not in sys.path:
-                sys.path.insert(0, str(vpath))
-
-from src.demo.gradio_app import DemoRuntime
-
-RUNTIME = DemoRuntime()
-if ENABLE_LIVE_GPU_MODELS and RUNTIME.device == "cuda":
-    RUNTIME.preload_for_live_gpu(warm_metrics=True)
+        print("[Ready] Sử dụng môi trường GPU độc lập:", DEMO_PYTHON)
 else:
-    print("[Ready] DemoRuntime sẵn sàng ở chế độ Cache tức thì (15 mẫu COCO-A từ kq/).")
+    sh(sys.executable, "-m", "pip", "install", "-q", "gradio>=4.44.0", "scikit-image", "Pillow", "numpy")
+    print("[Ready] Sử dụng chế độ Cache tức thì trên kernel Colab:", DEMO_PYTHON)
 ''',
     ),
     (
         "code",
         '''# Ô 4. Kiểm tra nhanh luồng 5 bước (Sanity Check) trước khi mở giao diện
-from src.demo.gradio_app import format_sample_choice
-
-first_choice = format_sample_choice(RUNTIME.catalog[0])
-stream_steps = list(RUNTIME.run_comparison_stream(first_choice, seed=42, live_gpu=False))
-b_img, p_img, slider_pair, metrics_html, explain_html, summary_txt, iter_imgs, final_log = stream_steps[-1]
-
-print("=== TÓM TẮT TỰ ĐỘNG ===")
+check_code = """
+from src.demo.gradio_app import DemoRuntime, format_sample_choice
+rt = DemoRuntime()
+choice = format_sample_choice(rt.catalog[0])
+steps = list(rt.run_comparison_stream(choice, seed=42, live_gpu=False))
+_, _, _, _, _, summary_txt, _, final_log = steps[-1]
+print('=== TÓM TẮT TỰ ĐỘNG ===')
 print(summary_txt)
-print("\\n=== NHẬT KÝ THỰC THI (LIVE LOG) ===")
+print('\\n=== NHẬT KÝ THỰC THI (LIVE LOG) ===')
 print(final_log)
+"""
+sh(DEMO_PYTHON, "-c", check_code)
 ''',
     ),
     (
         "code",
-        '''# Ô 5. Khởi chạy Giao diện Gradio Blocks (Public Share Link + Inline Preview)
-from src.demo.gradio_app import build_demo_app
+        '''# Ô 5. Khởi chạy Server Gradio Blocks (Single-Load Caching + Public Share Link)
+# Khi chạy bằng .venv-gpu, toàn bộ model (RAM++, CLIP, GDINO, SAM ViT-H, InstaOrder, SD2, DINO/LPIPS)
+# được nạp 1 lần duy nhất trong tiến trình Python 3.12 riêng biệt và mở link công khai gradio.live.
+if DEMO_PYTHON != sys.executable:
+    cmd = [DEMO_PYTHON, "-u", "-m", "src.demo.gradio_app", "--share"]
+    if ENABLE_LIVE_GPU_MODELS:
+        cmd.append("--preload-gpu")
+    print("Đang khởi chạy Gradio Demo:", " ".join(cmd), flush=True)
+    print("Chờ dòng 'Running on public URL: https://....gradio.live' rồi bấm mở tab mới trình chiếu!\\n", flush=True)
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as proc:
+        try:
+            for line in proc.stdout:
+                print(line, end="", flush=True)
+        except KeyboardInterrupt:
+            proc.terminate()
+            print("\\n[Stopped] Đã dừng server Gradio Demo.")
+else:
+    from src.demo.gradio_app import DemoRuntime, build_demo_app
 
-demo = build_demo_app(RUNTIME)
-# queue(max_size=5) đã được kích hoạt để khóa hàng đợi, tránh lỗi tràn VRAM khi bấm liên tiếp.
-demo.launch(
-    share=True,
-    inline=True,
-    show_error=True,
-)
+    RUNTIME = DemoRuntime()
+    demo = build_demo_app(RUNTIME)
+    demo.launch(share=True, inline=True, show_error=True)
 ''',
     ),
 ]
