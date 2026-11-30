@@ -1,0 +1,109 @@
+"""Unit tests for the Gradio Demo module, 15-sample COCO-A showcase pack, and Colab Demo notebook."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import unittest
+
+import numpy as np
+
+from src.demo.gradio_app import (
+    DemoRuntime,
+    filter_catalog_entries,
+    format_sample_choice,
+    load_demo_catalog,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class TestGradioDemo(unittest.TestCase):
+    def test_catalog_has_15_curated_samples_across_all_tiers(self):
+        catalog = load_demo_catalog()
+        self.assertEqual(len(catalog), 15)
+        self.assertEqual(len(filter_catalog_entries(catalog, "Nhẹ (< 20%)")), 5)
+        self.assertEqual(len(filter_catalog_entries(catalog, "TB (20%–50%)")), 5)
+        self.assertEqual(len(filter_catalog_entries(catalog, "Nặng (> 50%)")), 5)
+        self.assertGreaterEqual(len(filter_catalog_entries(catalog, "★ Mẫu Slide 17–18")), 5)
+
+        sids = {e["sample_id"] for e in catalog}
+        # Slide 17 qualitative showcase samples
+        self.assertIn("dev_000000473888_a737_r002", sids)
+        self.assertIn("dev_000000143450_a633_r003", sids)
+        self.assertIn("train_000000182604_a274_r001", sids)
+        # Slide 18 failure analysis samples
+        self.assertIn("train_000000173150_a266_r003", sids)
+        self.assertIn("train_000000328391_a381_r017", sids)
+
+        for entry in catalog:
+            sdir = Path(entry["_dir"])
+            for req_file in (
+                "input.png",
+                "visible.png",
+                "missing.png",
+                "amodal.png",
+                "baseline_completion.png",
+                "proposed_completion.png",
+            ):
+                self.assertTrue((sdir / req_file).is_file(), f"Missing {req_file} in {sdir}")
+
+    def test_immediate_input_preview_and_5_step_stream(self):
+        rt = DemoRuntime()
+        entry = rt.catalog[0]
+        inp_pack = rt.load_sample_inputs(entry)
+
+        self.assertEqual(inp_pack["overlay_img"].ndim, 3)
+        self.assertEqual(inp_pack["vis_white_crop"].ndim, 3)
+        self.assertEqual(inp_pack["mask_map"].ndim, 3)
+        self.assertIn(entry["label"], inp_pack["info_html"])
+        self.assertIn(f"{entry['height']} × {entry['width']}", inp_pack["info_html"])
+
+        choice = format_sample_choice(entry)
+        steps = list(rt.run_comparison_stream(choice, seed=42, live_gpu=False))
+        self.assertEqual(len(steps), 6)
+
+        b_img, p_img, slider_pair, metrics_html, explain_html, summary_txt, iter_gallery, log_txt = steps[-1]
+        self.assertIsInstance(b_img, np.ndarray)
+        self.assertIsInstance(p_img, np.ndarray)
+        self.assertEqual(b_img.shape, p_img.shape)
+        self.assertEqual(len(slider_pair), 2)
+
+        # Verify all 6 unified metrics & system costs appear in Tab 1
+        for expected_metric in (
+            "CLIP Score (↑)",
+            "LPIPS (↓)",
+            "Feature Similarity — DINO (↑)",
+            "SSIM (↑)",
+            "Seam MAE (↓)",
+            "Color Hist Sim (↑)",
+            "Thời gian suy luận",
+            "VRAM đỉnh",
+        ):
+            self.assertIn(expected_metric, metrics_html)
+
+        # Verify Tab 2 Explainability shows prompts, d_ctx, N_occ, color swatches, and iterations
+        self.assertIn("Positive Prompt", explain_html)
+        self.assertIn("Negative Prompt", explain_html)
+        self.assertIn("#7f7f7f", explain_html)
+        self.assertIn(entry["proposed"]["median_hex"], explain_html)
+        self.assertTrue(len(summary_txt) > 20)
+        self.assertGreaterEqual(len(iter_gallery), 1)
+
+        # Verify Tab 3 Live Log shows all 5 pipeline stages
+        for tag in ("[Baseline]", "[Module 1]", "[Module 2-3]", "[Offload]", "[Module 4]", "[Post]", "[Eval]"):
+            self.assertIn(tag, log_txt)
+
+    def test_demo_colab_notebook_is_valid_and_compiles(self):
+        nb_path = ROOT / "notebooks" / "Amodal_Demo_Gradio_Colab.ipynb"
+        self.assertTrue(nb_path.is_file())
+        nb = json.loads(nb_path.read_text(encoding="utf-8"))
+        self.assertEqual(nb["nbformat"], 4)
+        code_cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
+        self.assertGreaterEqual(len(code_cells), 5)
+        for idx, cell in enumerate(code_cells, start=1):
+            src = "".join(cell["source"])
+            compile(src, f"demo_nb_cell_{idx}", "exec")
+
+
+if __name__ == "__main__":
+    unittest.main()

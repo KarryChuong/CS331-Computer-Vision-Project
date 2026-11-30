@@ -139,6 +139,8 @@ class QueryObjectState:
     query_class: str = "main object"
     context_descriptor: str = ""
     occluder_classes: list[str] = field(default_factory=list)
+    negative_prompt: str = ""
+    median_rgb: list[int] = field(default_factory=lambda: [255, 255, 255])
     output_img_dir: Optional[Path] = None
     run_iter: bool = True
     iter_id: int = 0
@@ -848,8 +850,10 @@ def run_progressive_iteration(
     sd_img_syn = np.full_like(sd_img, 255, dtype=np.uint8)
     if np.any(sd_modal_mask > 0):
         vis_median_rgb = np.median(sd_img[sd_modal_mask > 0], axis=0).astype(np.uint8)
+        query_obj.median_rgb = [int(x) for x in vis_median_rgb]
         sd_img_syn[sd_occ_mask > 0] = vis_median_rgb
     else:
+        query_obj.median_rgb = [int(clean_bg_val)] * 3
         sd_img_syn[sd_occ_mask > 0] = clean_bg_val
     sd_img_syn[sd_modal_mask > 0] = sd_img[sd_modal_mask > 0]
 
@@ -871,6 +875,7 @@ def run_progressive_iteration(
         neg_prompt = f"{base_neg_prompt}, {occ_neg}"
     else:
         neg_prompt = base_neg_prompt
+    query_obj.negative_prompt = neg_prompt
     call_kwargs = {
         "image": sd_img_pil,
         "mask_image": sd_mask_pil,
@@ -908,6 +913,9 @@ def run_progressive_iteration(
         {
             "iteration": query_obj.iter_id,
             "prompt": sd_prompt,
+            "negative_prompt": neg_prompt,
+            "occluder_classes": list(query_obj.occluder_classes),
+            "median_rgb": list(query_obj.median_rgb),
             "seed": seed,
             "crop_box": [crop_x_min, crop_x_max, crop_y_min, crop_y_max],
             "continue_next_iter": bool(query_obj.run_iter),

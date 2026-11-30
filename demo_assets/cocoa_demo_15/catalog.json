@@ -1,0 +1,1948 @@
+[
+  {
+    "index": 1,
+    "sample_id": "dev_000000473888_a737_r002",
+    "label": "dog bed",
+    "tier": "TB",
+    "badge": "★ Slide 17 — Vật cản phức tạp",
+    "is_failure": false,
+    "height": 480,
+    "width": 640,
+    "hidden_ratio": 0.3432,
+    "hidden_pct": 34.3,
+    "baseline": {
+      "prompt": "a photo of a dog bed, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.8,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 29.087,
+        "LPIPS": 0.52,
+        "Feature_Similarity": 0.393,
+        "SSIM": 0.402,
+        "seam_mae": 9.613,
+        "color_hist_sim": 0.633
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "back",
+        "bean bag chair",
+        "bed",
+        "black",
+        "blanket",
+        "blue",
+        "break",
+        "brown",
+        "camera",
+        "cat bed",
+        "chair",
+        "close-up",
+        "comfort",
+        "couch",
+        "curl",
+        "pad",
+        "dog",
+        "dog bed",
+        "eye",
+        "floor",
+        "hassock",
+        "person",
+        "lay",
+        "lie",
+        "make",
+        "mattress",
+        "peak",
+        "pillow",
+        "relax",
+        "room",
+        "seat",
+        "see",
+        "sit",
+        "dot",
+        "tan",
+        "white",
+        "background"
+      ],
+      "context_descriptor": "",
+      "prompt": "a photo of a dog bed, complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "dog",
+        "pillow"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, dog, pillow",
+      "median_rgb": [
+        110,
+        108,
+        105
+      ],
+      "median_hex": "#6e6c69",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a dog bed, complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            1201,
+            2260,
+            1390,
+            2449
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 6.2,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 31.793,
+        "LPIPS": 0.425,
+        "Feature_Similarity": 0.646,
+        "SSIM": 0.781,
+        "seam_mae": 6.491,
+        "color_hist_sim": 0.692
+      }
+    }
+  },
+  {
+    "index": 2,
+    "sample_id": "dev_000000143450_a633_r003",
+    "label": "plate",
+    "tier": "Nặng",
+    "badge": "★ Slide 17 — Màu sắc & hoa văn",
+    "is_failure": false,
+    "height": 426,
+    "width": 640,
+    "hidden_ratio": 0.5499,
+    "hidden_pct": 55.0,
+    "baseline": {
+      "prompt": "a photo of a plate, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.65,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 20.798,
+        "LPIPS": 0.58,
+        "Feature_Similarity": 0.266,
+        "SSIM": 0.537,
+        "seam_mae": 6.825,
+        "color_hist_sim": 0.601
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "birthday cake",
+        "blanket",
+        "blue",
+        "break",
+        "brown",
+        "brownie",
+        "cream",
+        "cake",
+        "carrot cake",
+        "chocolate cake",
+        "close-up",
+        "color",
+        "cut",
+        "decorate",
+        "table",
+        "dessert",
+        "plate",
+        "flag",
+        "food",
+        "fork",
+        "frosting",
+        "green",
+        "half",
+        "icing",
+        "image",
+        "paper plate",
+        "peak",
+        "picture",
+        "platter",
+        "red",
+        "see",
+        "side",
+        "sit",
+        "slice",
+        "spoon",
+        "stick",
+        "stripe",
+        "toothpick",
+        "white",
+        "background"
+      ],
+      "context_descriptor": "",
+      "prompt": "a photo of a plate, complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "chocolate cake",
+        "cake",
+        "fork",
+        "flag"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, chocolate cake, cake, fork, flag",
+      "median_rgb": [
+        172,
+        161,
+        139
+      ],
+      "median_hex": "#aca18b",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a plate, complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            1033,
+            2086,
+            1390,
+            2443
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 6.09,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 22.793,
+        "LPIPS": 0.537,
+        "Feature_Similarity": 0.641,
+        "SSIM": 0.679,
+        "seam_mae": 6.021,
+        "color_hist_sim": 0.885
+      }
+    }
+  },
+  {
+    "index": 3,
+    "sample_id": "train_000000182604_a274_r001",
+    "label": "Sofa",
+    "tier": "TB",
+    "badge": "★ Slide 17 — Đường biên sắc nét",
+    "is_failure": false,
+    "height": 427,
+    "width": 640,
+    "hidden_ratio": 0.392,
+    "hidden_pct": 39.2,
+    "baseline": {
+      "prompt": "a photo of a Sofa, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.46,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 23.876,
+        "LPIPS": 0.508,
+        "Feature_Similarity": 0.336,
+        "SSIM": 0.546,
+        "seam_mae": 18.599,
+        "color_hist_sim": 0.456
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "animal",
+        "armchair",
+        "back",
+        "black",
+        "break",
+        "roll",
+        "carpet",
+        "cat",
+        "chair",
+        "close-up",
+        "cocktail table",
+        "couch",
+        "curl",
+        "table",
+        "dog",
+        "eye",
+        "face",
+        "floor",
+        "furniture",
+        "gray",
+        "head",
+        "house",
+        "image",
+        "lay",
+        "lie",
+        "living room",
+        "open",
+        "paw",
+        "photo",
+        "picture",
+        "relax",
+        "room",
+        "see",
+        "side",
+        "sleep",
+        "stretch",
+        "take",
+        "white",
+        "window",
+        "background",
+        "Sofa"
+      ],
+      "context_descriptor": "black",
+      "prompt": "a photo of a Sofa (black), complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "dog",
+        "paw"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, dog, paw",
+      "median_rgb": [
+        44,
+        44,
+        44
+      ],
+      "median_hex": "#2c2c2c",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a Sofa (black), complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            688,
+            1393,
+            1744,
+            2449
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 5.65,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 27.498,
+        "LPIPS": 0.356,
+        "Feature_Similarity": 0.692,
+        "SSIM": 0.756,
+        "seam_mae": 3.76,
+        "color_hist_sim": 0.319
+      }
+    }
+  },
+  {
+    "index": 4,
+    "sample_id": "train_000000024299_a92_r001",
+    "label": "Chair",
+    "tier": "TB",
+    "badge": "Mẫu tiêu biểu — Ghế da bị mèo che",
+    "is_failure": false,
+    "height": 480,
+    "width": 640,
+    "hidden_ratio": 0.297,
+    "hidden_pct": 29.7,
+    "baseline": {
+      "prompt": "a photo of a Chair, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.9,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 26.269,
+        "LPIPS": 0.464,
+        "Feature_Similarity": 0.689,
+        "SSIM": 0.57,
+        "seam_mae": 8.731,
+        "color_hist_sim": 0.753
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "armchair",
+        "back",
+        "beautiful",
+        "beige",
+        "black",
+        "blue",
+        "break",
+        "brown",
+        "roll",
+        "camera",
+        "cat",
+        "chair",
+        "daybed",
+        "close-up",
+        "couple",
+        "curl",
+        "pad",
+        "table",
+        "eye",
+        "floor",
+        "folding chair",
+        "gray",
+        "hair",
+        "lay",
+        "lie",
+        "office chair",
+        "relax",
+        "rocking chair",
+        "room",
+        "seat",
+        "see",
+        "siamese",
+        "side",
+        "sit",
+        "sleep",
+        "stretch",
+        "sun",
+        "sunshine",
+        "swivel chair",
+        "take",
+        "tan",
+        "white",
+        "yellow",
+        "background",
+        "Chair"
+      ],
+      "context_descriptor": "armchair",
+      "prompt": "a photo of a Chair (armchair), complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "cat",
+        "siamese"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, cat, siamese",
+      "median_rgb": [
+        145,
+        105,
+        90
+      ],
+      "median_hex": "#91695a",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a Chair (armchair), complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            830,
+            1889,
+            1390,
+            2449
+          ],
+          "continue_next_iter": true
+        }
+      ],
+      "seconds": 6.72,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 30.988,
+        "LPIPS": 0.324,
+        "Feature_Similarity": 0.761,
+        "SSIM": 0.845,
+        "seam_mae": 4.638,
+        "color_hist_sim": 0.745
+      }
+    }
+  },
+  {
+    "index": 5,
+    "sample_id": "train_000000018089_a29_r003",
+    "label": "box",
+    "tier": "TB",
+    "badge": "Mẫu tiêu biểu — Hộp giấy đựng bánh",
+    "is_failure": false,
+    "height": 640,
+    "width": 478,
+    "hidden_ratio": 0.2325,
+    "hidden_pct": 23.2,
+    "baseline": {
+      "prompt": "a photo of a box, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.72,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 26.659,
+        "LPIPS": 0.336,
+        "Feature_Similarity": 0.468,
+        "SSIM": 0.586,
+        "seam_mae": 18.444,
+        "color_hist_sim": 0.72
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "bag",
+        "blanket",
+        "box",
+        "brown",
+        "cardboard",
+        "cardboard box",
+        "case",
+        "catch",
+        "close-up",
+        "contain",
+        "counter",
+        "counter top",
+        "couple",
+        "table",
+        "number",
+        "donut",
+        "eat",
+        "fill",
+        "five",
+        "flavor",
+        "floor",
+        "food",
+        "frost",
+        "frosting",
+        "glaze",
+        "group",
+        "half",
+        "icing",
+        "lay",
+        "make",
+        "open",
+        "paper",
+        "paper bag",
+        "pastry",
+        "peak",
+        "picture",
+        "place",
+        "shape",
+        "side",
+        "sit",
+        "sprinkle",
+        "surface",
+        "topping",
+        "type",
+        "variety",
+        "background"
+      ],
+      "context_descriptor": "cardboard box",
+      "prompt": "a photo of a box (cardboard box), complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "donut",
+        "food"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, donut, food",
+      "median_rgb": [
+        184,
+        114,
+        46
+      ],
+      "median_hex": "#b8722e",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a box (cardboard box), complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            1591,
+            2488,
+            985,
+            1882
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 6.25,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 28.807,
+        "LPIPS": 0.257,
+        "Feature_Similarity": 0.572,
+        "SSIM": 0.894,
+        "seam_mae": 3.906,
+        "color_hist_sim": 0.436
+      }
+    }
+  },
+  {
+    "index": 6,
+    "sample_id": "train_000000018385_a38_r003",
+    "label": "bear",
+    "tier": "Nhẹ",
+    "badge": "Che khuất nhẹ — Gấu (bear)",
+    "is_failure": false,
+    "height": 426,
+    "width": 640,
+    "hidden_ratio": 0.1482,
+    "hidden_pct": 14.8,
+    "baseline": {
+      "prompt": "a photo of a bear, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.41,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 26.094,
+        "LPIPS": 0.233,
+        "Feature_Similarity": 0.91,
+        "SSIM": 0.565,
+        "seam_mae": 15.617,
+        "color_hist_sim": 0.874
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "animal",
+        "area",
+        "back",
+        "bear",
+        "bear cub",
+        "black",
+        "blanket",
+        "body",
+        "branch",
+        "brown",
+        "brown bear",
+        "brush",
+        "bush",
+        "climb",
+        "daylight",
+        "field",
+        "fill",
+        "floor",
+        "leaf",
+        "food",
+        "path",
+        "forest",
+        "grass",
+        "grassy",
+        "gray",
+        "green",
+        "grow",
+        "habitat",
+        "head",
+        "hide",
+        "hillside",
+        "image",
+        "log",
+        "lush",
+        "nature",
+        "picture",
+        "plant",
+        "stone",
+        "see",
+        "side",
+        "sit",
+        "stand",
+        "surround",
+        "tree",
+        "tree branch",
+        "tree trunk",
+        "vegetation",
+        "walk",
+        "wild",
+        "wood",
+        "background"
+      ],
+      "context_descriptor": "animal",
+      "prompt": "a photo of a bear (animal), complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "branch",
+        "tree"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, branch, tree",
+      "median_rgb": [
+        78,
+        58,
+        41
+      ],
+      "median_hex": "#4e3a29",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a bear (animal), complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            943,
+            1699,
+            1693,
+            2449
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 5.53,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 28.739,
+        "LPIPS": 0.16,
+        "Feature_Similarity": 0.931,
+        "SSIM": 0.865,
+        "seam_mae": 15.385,
+        "color_hist_sim": 0.836
+      }
+    }
+  },
+  {
+    "index": 7,
+    "sample_id": "dev_000001000076_a626_r003",
+    "label": "plate",
+    "tier": "Nhẹ",
+    "badge": "Che khuất nhẹ — Đĩa trắng (plate)",
+    "is_failure": false,
+    "height": 480,
+    "width": 640,
+    "hidden_ratio": 0.1685,
+    "hidden_pct": 16.8,
+    "baseline": {
+      "prompt": "a photo of a plate, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.81,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 24.679,
+        "LPIPS": 0.282,
+        "Feature_Similarity": 0.561,
+        "SSIM": 0.584,
+        "seam_mae": 6.228,
+        "color_hist_sim": 0.483
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "apple",
+        "blanket",
+        "butter",
+        "cream",
+        "cake",
+        "caramel",
+        "close-up",
+        "contain",
+        "cut",
+        "decorate",
+        "desert",
+        "design",
+        "table",
+        "dessert",
+        "plate",
+        "display",
+        "draw",
+        "fill",
+        "food",
+        "fruit",
+        "grapefruit",
+        "half",
+        "honey",
+        "icecream",
+        "image",
+        "jelly",
+        "lemon",
+        "liquid",
+        "make",
+        "orange",
+        "pancake",
+        "pastry",
+        "peak",
+        "peel",
+        "picture",
+        "platter",
+        "pudding",
+        "red",
+        "sauce",
+        "scoop",
+        "see",
+        "service",
+        "shape",
+        "side",
+        "sit",
+        "slice",
+        "spoon",
+        "syrup",
+        "type",
+        "white",
+        "yellow",
+        "background"
+      ],
+      "context_descriptor": "",
+      "prompt": "a photo of a plate, complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "food"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, food",
+      "median_rgb": [
+        183,
+        148,
+        77
+      ],
+      "median_hex": "#b7944d",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a plate, complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            830,
+            1889,
+            1390,
+            2449
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 6.46,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 25.898,
+        "LPIPS": 0.214,
+        "Feature_Similarity": 0.76,
+        "SSIM": 0.903,
+        "seam_mae": 3.032,
+        "color_hist_sim": 0.685
+      }
+    }
+  },
+  {
+    "index": 8,
+    "sample_id": "train_000000182020_a272_r001",
+    "label": "Cloth",
+    "tier": "Nhẹ",
+    "badge": "Che khuất nhẹ — Khăn vải (Cloth)",
+    "is_failure": false,
+    "height": 480,
+    "width": 640,
+    "hidden_ratio": 0.1621,
+    "hidden_pct": 16.2,
+    "baseline": {
+      "prompt": "a photo of a Cloth, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.38,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 25.798,
+        "LPIPS": 0.335,
+        "Feature_Similarity": 0.643,
+        "SSIM": 0.445,
+        "seam_mae": 29.653,
+        "color_hist_sim": 0.509
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "arm",
+        "back",
+        "bed",
+        "black",
+        "blanket",
+        "blind",
+        "blue",
+        "break",
+        "brown",
+        "cat",
+        "chair",
+        "close-up",
+        "computer",
+        "computer desk",
+        "keyboard",
+        "computer monitor",
+        "computer screen",
+        "couch",
+        "curl",
+        "table",
+        "desktop",
+        "desktop computer",
+        "drawer",
+        "gray",
+        "green",
+        "head",
+        "image",
+        "knit",
+        "lap",
+        "laptop",
+        "laptop keyboard",
+        "lay",
+        "lie",
+        "monitor",
+        "mouse",
+        "office",
+        "office desk",
+        "office supply",
+        "open",
+        "peak",
+        "relax",
+        "room",
+        "see",
+        "side",
+        "sit",
+        "sleep",
+        "stripe",
+        "sweater",
+        "tabby",
+        "wear",
+        "white",
+        "window",
+        "background",
+        "Cloth"
+      ],
+      "context_descriptor": "sweater",
+      "prompt": "a photo of a Cloth (sweater), complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "arm",
+        "bed",
+        "blanket"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, arm, bed, blanket",
+      "median_rgb": [
+        90,
+        101,
+        111
+      ],
+      "median_hex": "#5a656f",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a Cloth (sweater), complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            1167,
+            1867,
+            1390,
+            2090
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 5.71,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 26.843,
+        "LPIPS": 0.143,
+        "Feature_Similarity": 0.932,
+        "SSIM": 0.915,
+        "seam_mae": 11.278,
+        "color_hist_sim": 0.632
+      }
+    }
+  },
+  {
+    "index": 9,
+    "sample_id": "train_000000322771_a376_r008",
+    "label": "bed",
+    "tier": "Nhẹ",
+    "badge": "Che khuất nhẹ — Giường (bed)",
+    "is_failure": false,
+    "height": 480,
+    "width": 640,
+    "hidden_ratio": 0.1853,
+    "hidden_pct": 18.5,
+    "baseline": {
+      "prompt": "a photo of a bed, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.34,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 24.241,
+        "LPIPS": 0.282,
+        "Feature_Similarity": 0.876,
+        "SSIM": 0.62,
+        "seam_mae": 20.934,
+        "color_hist_sim": 0.626
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "area",
+        "armchair",
+        "bed",
+        "bedroom",
+        "blanket",
+        "blue",
+        "book",
+        "bookcase",
+        "wall",
+        "bureau",
+        "carpet",
+        "chair",
+        "closet",
+        "computer",
+        "computer chair",
+        "computer desk",
+        "keyboard",
+        "computer monitor",
+        "contain",
+        "corner",
+        "couch",
+        "couple",
+        "table",
+        "desktop",
+        "desktop computer",
+        "dormitory",
+        "drawer",
+        "electronic",
+        "equipment",
+        "fill",
+        "floor",
+        "furniture",
+        "hassock",
+        "home",
+        "home office",
+        "hotel room",
+        "house",
+        "image",
+        "laptop",
+        "living room",
+        "mattress",
+        "mess",
+        "microwave",
+        "monitor",
+        "office",
+        "office chair",
+        "office desk",
+        "office supply",
+        "panel",
+        "peak",
+        "phone",
+        "photo",
+        "picture",
+        "poster",
+        "printer",
+        "room",
+        "seat",
+        "see",
+        "set",
+        "shelf",
+        "side",
+        "sit",
+        "speaker",
+        "stool",
+        "stuff",
+        "surround",
+        "swivel chair",
+        "television",
+        "thing",
+        "white",
+        "window",
+        "wood wall",
+        "background"
+      ],
+      "context_descriptor": "seat",
+      "prompt": "a photo of a bed (seat), complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "blanket",
+        "chair"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, blanket, chair",
+      "median_rgb": [
+        51,
+        51,
+        56
+      ],
+      "median_hex": "#333338",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a bed (seat), complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            1326,
+            1889,
+            1943,
+            2506
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 5.19,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 27.734,
+        "LPIPS": 0.23,
+        "Feature_Similarity": 0.951,
+        "SSIM": 0.857,
+        "seam_mae": 11.095,
+        "color_hist_sim": 0.452
+      }
+    }
+  },
+  {
+    "index": 10,
+    "sample_id": "train_000000293265_a366_r002",
+    "label": "tree",
+    "tier": "Nhẹ",
+    "badge": "Che khuất nhẹ — Thân cây sau hươu cao cổ",
+    "is_failure": false,
+    "height": 424,
+    "width": 640,
+    "hidden_ratio": 0.1942,
+    "hidden_pct": 19.4,
+    "baseline": {
+      "prompt": "a photo of a tree, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.34,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 22.8,
+        "LPIPS": 0.299,
+        "Feature_Similarity": 0.76,
+        "SSIM": 0.575,
+        "seam_mae": 22.862,
+        "color_hist_sim": 0.771
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "adult",
+        "area",
+        "baby",
+        "bend",
+        "blanket",
+        "body",
+        "brown",
+        "close-up",
+        "couple",
+        "daylight",
+        "eat",
+        "face",
+        "feed",
+        "field",
+        "floor",
+        "leaf",
+        "food",
+        "forest",
+        "giraffe",
+        "grass",
+        "grassy",
+        "graze",
+        "green",
+        "head",
+        "hide",
+        "lean",
+        "leg",
+        "lush",
+        "mother",
+        "neck",
+        "open",
+        "park",
+        "see",
+        "shadow",
+        "side",
+        "stand",
+        "stretch",
+        "sunny",
+        "touch",
+        "tree",
+        "tree trunk",
+        "wild",
+        "wood",
+        "wrap",
+        "background"
+      ],
+      "context_descriptor": "leg",
+      "prompt": "a photo of a tree (leg), complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "giraffe"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, giraffe",
+      "median_rgb": [
+        97,
+        91,
+        70
+      ],
+      "median_hex": "#615b46",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a tree (leg), complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            850,
+            1692,
+            1501,
+            2343
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 5.43,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 25.799,
+        "LPIPS": 0.174,
+        "Feature_Similarity": 0.827,
+        "SSIM": 0.86,
+        "seam_mae": 22.118,
+        "color_hist_sim": 0.813
+      }
+    }
+  },
+  {
+    "index": 11,
+    "sample_id": "train_000001000057_a472_r002",
+    "label": "dish",
+    "tier": "Nặng",
+    "badge": "Che khuất nặng — Đĩa sứ bị bánh kem che 61%",
+    "is_failure": false,
+    "height": 640,
+    "width": 426,
+    "hidden_ratio": 0.6094,
+    "hidden_pct": 60.9,
+    "baseline": {
+      "prompt": "a photo of a dish, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.51,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 23.252,
+        "LPIPS": 0.633,
+        "Feature_Similarity": 0.173,
+        "SSIM": 0.476,
+        "seam_mae": 21.578,
+        "color_hist_sim": 0.407
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "apple",
+        "biscuit",
+        "bite",
+        "blanket",
+        "break",
+        "brownie",
+        "cream",
+        "cake",
+        "chocolate",
+        "chocolate cake",
+        "chocolate chip",
+        "chocolate chip cookie",
+        "close-up",
+        "cut",
+        "decorate",
+        "table",
+        "dessert",
+        "plate",
+        "eat",
+        "fill",
+        "food",
+        "fork",
+        "frost",
+        "frosting",
+        "icecream",
+        "icing",
+        "image",
+        "orange",
+        "pastry",
+        "peak",
+        "pie",
+        "platter",
+        "see",
+        "side",
+        "silver",
+        "silverware",
+        "sit",
+        "slice",
+        "spoon",
+        "square",
+        "take",
+        "topping",
+        "utensil",
+        "white",
+        "yellow",
+        "background",
+        "dish"
+      ],
+      "context_descriptor": "plate",
+      "prompt": "a photo of a dish (plate), complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "cake",
+        "dessert",
+        "fork"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, cake, dessert, fork",
+      "median_rgb": [
+        232,
+        241,
+        247
+      ],
+      "median_hex": "#e8f1f7",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a dish (plate), complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            1487,
+            2328,
+            856,
+            1697
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 5.77,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 25.309,
+        "LPIPS": 0.527,
+        "Feature_Similarity": 0.357,
+        "SSIM": 0.591,
+        "seam_mae": 10.093,
+        "color_hist_sim": 0.664
+      }
+    }
+  },
+  {
+    "index": 12,
+    "sample_id": "train_000000024637_a101_r003",
+    "label": "Pole",
+    "tier": "Nặng",
+    "badge": "Che khuất nặng — Cột xanh (Pole) che 53%",
+    "is_failure": false,
+    "height": 420,
+    "width": 500,
+    "hidden_ratio": 0.5289,
+    "hidden_pct": 52.9,
+    "baseline": {
+      "prompt": "a photo of a Pole, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.28,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 24.063,
+        "LPIPS": 0.67,
+        "Feature_Similarity": 0.344,
+        "SSIM": 0.271,
+        "seam_mae": 10.748,
+        "color_hist_sim": 0.363
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "animal",
+        "attach",
+        "back",
+        "bear",
+        "beige",
+        "bench",
+        "blanket",
+        "blue",
+        "break",
+        "brick",
+        "wall",
+        "brown",
+        "bush",
+        "catch",
+        "close-up",
+        "concrete",
+        "corner",
+        "cross",
+        "door",
+        "fence",
+        "floor",
+        "flower",
+        "path",
+        "garden",
+        "grass",
+        "green",
+        "hang",
+        "head",
+        "house",
+        "lay",
+        "lean",
+        "ledge",
+        "leg",
+        "mailbox",
+        "pavement",
+        "picture",
+        "plant",
+        "pole",
+        "post",
+        "rail",
+        "stone",
+        "see",
+        "sheep",
+        "side",
+        "sign",
+        "sit",
+        "snow",
+        "snowy",
+        "stand",
+        "stick",
+        "street sign",
+        "stuff",
+        "tan",
+        "teddy",
+        "wear",
+        "white",
+        "winter",
+        "yard",
+        "background",
+        "Pole"
+      ],
+      "context_descriptor": "blue",
+      "prompt": "a photo of a Pole (blue), complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "snow"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, snow",
+      "median_rgb": [
+        77,
+        112,
+        137
+      ],
+      "median_hex": "#4d7089",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a Pole (blue), complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            840,
+            1493,
+            1229,
+            1882
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 5.45,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 25.773,
+        "LPIPS": 0.597,
+        "Feature_Similarity": 0.545,
+        "SSIM": 0.558,
+        "seam_mae": 10.332,
+        "color_hist_sim": 0.532
+      }
+    }
+  },
+  {
+    "index": 13,
+    "sample_id": "dev_000000238866_a677_r036",
+    "label": "counter",
+    "tier": "Nặng",
+    "badge": "Che khuất nặng — Quầy bếp (counter) che 78%",
+    "is_failure": false,
+    "height": 439,
+    "width": 640,
+    "hidden_ratio": 0.7814,
+    "hidden_pct": 78.1,
+    "baseline": {
+      "prompt": "a photo of a counter, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.7,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 20.659,
+        "LPIPS": 0.743,
+        "Feature_Similarity": 0.063,
+        "SSIM": 0.219,
+        "seam_mae": 6.737,
+        "color_hist_sim": 0.33
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "black",
+        "blanket",
+        "box",
+        "case",
+        "catch",
+        "close-up",
+        "transporter",
+        "cook",
+        "cool",
+        "counter",
+        "counter top",
+        "couple",
+        "table",
+        "number",
+        "display",
+        "donut",
+        "fill",
+        "five",
+        "floor",
+        "food",
+        "frost",
+        "glaze",
+        "grill",
+        "group",
+        "hole",
+        "image",
+        "kitchen",
+        "kitchen counter",
+        "line",
+        "make",
+        "metal",
+        "microwave",
+        "oven",
+        "pan",
+        "peak",
+        "photo",
+        "picture",
+        "row",
+        "see",
+        "shelf",
+        "side",
+        "sit",
+        "surface",
+        "tray",
+        "type",
+        "variety",
+        "white",
+        "background"
+      ],
+      "context_descriptor": "surface",
+      "prompt": "a photo of a counter (surface), complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "blanket",
+        "box",
+        "case"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, blanket, box, case",
+      "median_rgb": [
+        167,
+        167,
+        165
+      ],
+      "median_hex": "#a7a7a5",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a counter (surface), complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            687,
+            1746,
+            1390,
+            2449
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 6.71,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 22.008,
+        "LPIPS": 0.659,
+        "Feature_Similarity": 0.274,
+        "SSIM": 0.638,
+        "seam_mae": 4.446,
+        "color_hist_sim": 0.944
+      }
+    }
+  },
+  {
+    "index": 14,
+    "sample_id": "train_000000173150_a266_r003",
+    "label": "Plate",
+    "tier": "Nặng",
+    "badge": "⚠ Ca lỗi Slide 18 — Rò rỉ d_ctx='donut'",
+    "is_failure": true,
+    "height": 480,
+    "width": 640,
+    "hidden_ratio": 0.5105,
+    "hidden_pct": 51.1,
+    "baseline": {
+      "prompt": "a photo of a Plate, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.63,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 22.46,
+        "LPIPS": 0.484,
+        "Feature_Similarity": 0.227,
+        "SSIM": 0.561,
+        "seam_mae": 12.704,
+        "color_hist_sim": 0.457
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "bamboo",
+        "beverage",
+        "blanket",
+        "brown",
+        "catch",
+        "chocolate",
+        "chopstick",
+        "close-up",
+        "coffee",
+        "coffee cup",
+        "contain",
+        "couple",
+        "cup",
+        "table",
+        "plate",
+        "display",
+        "donut",
+        "drink",
+        "fill",
+        "five",
+        "food",
+        "frost",
+        "frosting",
+        "glaze",
+        "half",
+        "icing",
+        "lay",
+        "make",
+        "mat",
+        "mug",
+        "pastry",
+        "peak",
+        "picture",
+        "platter",
+        "see",
+        "set",
+        "shape",
+        "side",
+        "sit",
+        "tray",
+        "type",
+        "variety",
+        "white",
+        "background",
+        "Plate"
+      ],
+      "context_descriptor": "donut",
+      "prompt": "a photo of a Plate (donut), complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "donut",
+        "pastry"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, donut, pastry",
+      "median_rgb": [
+        164,
+        177,
+        184
+      ],
+      "median_hex": "#a4b1b8",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a Plate (donut), complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            990,
+            1889,
+            1472,
+            2371
+          ],
+          "continue_next_iter": true
+        }
+      ],
+      "seconds": 6.16,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 20.393,
+        "LPIPS": 0.456,
+        "Feature_Similarity": 0.358,
+        "SSIM": 0.628,
+        "seam_mae": 11.307,
+        "color_hist_sim": 0.53
+      }
+    }
+  },
+  {
+    "index": 15,
+    "sample_id": "train_000000328391_a381_r017",
+    "label": "bathtub",
+    "tier": "TB",
+    "badge": "⚠ Ca lỗi Slide 18 — Lệch màu trung vị (bathtub)",
+    "is_failure": true,
+    "height": 480,
+    "width": 640,
+    "hidden_ratio": 0.4644,
+    "hidden_pct": 46.4,
+    "baseline": {
+      "prompt": "a photo of a bathtub, complete object on a plain white background, natural colors, realistic texture",
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts",
+      "seed": 42,
+      "seconds": 3.41,
+      "peak_vram_gb": 3.8,
+      "init_fill_rgb": [
+        127,
+        127,
+        127
+      ],
+      "init_fill_hex": "#7f7f7f",
+      "metrics": {
+        "CLIP_score": 21.388,
+        "LPIPS": 0.32,
+        "Feature_Similarity": 0.759,
+        "SSIM": 0.733,
+        "seam_mae": 15.704,
+        "color_hist_sim": 0.308
+      }
+    },
+    "proposed": {
+      "ram_tags": [
+        "bath",
+        "bathroom",
+        "bathroom accessory",
+        "bathroom cabinet",
+        "bathroom sink",
+        "beige",
+        "black",
+        "wall",
+        "brown",
+        "cabinet",
+        "clean",
+        "closet",
+        "contain",
+        "corner",
+        "counter",
+        "counter top",
+        "cup",
+        "decorate",
+        "door",
+        "drawer",
+        "faucet",
+        "fill",
+        "fixture",
+        "floor",
+        "glass door",
+        "hotel",
+        "hotel room",
+        "light",
+        "image",
+        "marble",
+        "mirror",
+        "modern",
+        "open",
+        "panel",
+        "photo",
+        "picture",
+        "show",
+        "restroom",
+        "room",
+        "wall lamp",
+        "screen door",
+        "see",
+        "shelf",
+        "shower",
+        "shower door",
+        "side",
+        "sink",
+        "sit",
+        "stand",
+        "tile",
+        "toilet bowl",
+        "towel",
+        "tub",
+        "vanity",
+        "walk",
+        "white",
+        "window",
+        "wood wall",
+        "background",
+        "bathtub"
+      ],
+      "context_descriptor": "counter",
+      "prompt": "a photo of a bathtub (counter), complete object on a plain white background, natural colors, realistic texture",
+      "occluder_classes": [
+        "door",
+        "wall"
+      ],
+      "negative_prompt": "gray background, flat gray patch, gray fill, occluded, cut off, cropped, blurry, low quality, distorted, deformed, extra limbs, floating head, text, watermark, artifacts, door, wall",
+      "median_rgb": [
+        6,
+        6,
+        6
+      ],
+      "median_hex": "#060606",
+      "iterations_run": 1,
+      "max_iter": 3,
+      "stop_reason": "Dừng sớm sau vòng 1/3: Không còn vùng che khuất dư sau kiểm tra hậu kỳ (Early Stop).",
+      "iteration_images": [
+        "proposed_iter_01.png"
+      ],
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt": "a photo of a bathtub (counter), complete object on a plain white background, natural colors, realistic texture",
+          "seed": 42,
+          "crop_box": [
+            1428,
+            1889,
+            1579,
+            2040
+          ],
+          "continue_next_iter": false
+        }
+      ],
+      "seconds": 5.28,
+      "peak_vram_gb": 11.4,
+      "metrics": {
+        "CLIP_score": 24.339,
+        "LPIPS": 0.458,
+        "Feature_Similarity": 0.492,
+        "SSIM": 0.613,
+        "seam_mae": 51.905,
+        "color_hist_sim": 0.509
+      }
+    }
+  }
+]
