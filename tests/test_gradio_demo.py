@@ -74,7 +74,7 @@ class TestGradioDemo(unittest.TestCase):
         for expected_metric in (
             "CLIP Score (↑)",
             "LPIPS (↓)",
-            "Feature Similarity — DINO (↑)",
+            "Feature Similarity (↑)",
             "SSIM (↑)",
             "Seam MAE (↓)",
             "Color Hist Sim (↑)",

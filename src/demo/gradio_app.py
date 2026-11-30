@@ -191,13 +191,8 @@ def load_demo_catalog(demo_dir: Path | str = DEFAULT_DEMO_DIR) -> list[dict[str,
 
 
 def format_sample_choice(entry: dict[str, Any]) -> str:
-    """Format a human-readable dropdown option for a sample entry."""
-    idx = entry["index"]
-    label = entry["label"]
-    pct = entry["hidden_pct"]
-    tier = entry["tier"]
-    badge = entry["badge"]
-    return f"#{idx:02d} | {label} (Che {pct:.1f}% - {tier}) | {badge} [{entry['sample_id']}]"
+    """Format a concise dropdown option for a sample entry."""
+    return f"#{entry['index']:02d} | {entry['label']} ({entry['hidden_pct']:.1f}% • {entry['tier']}) | {entry['badge']}"
 
 
 def filter_catalog_entries(
@@ -287,48 +282,44 @@ def crop_to_amodal_bbox(img_rgb: np.ndarray, amodal_mask: np.ndarray, pad_frac: 
 
 
 def build_sample_info_html(entry: dict[str, Any]) -> str:
-    """Render the Sample Info Card (`THÔNG TIN MẪU`) shown immediately upon selecting a sample."""
+    """Render a concise, high-contrast Sample Info Card (`Thông tin mẫu`)."""
     tier_map = {
-        "Nhẹ": ("Nhẹ (< 20%)", "#15803d", "#dcfce7"),
-        "TB": ("Trung bình (20% – 50%)", "#b45309", "#fef3c7"),
-        "Nặng": ("Nặng (> 50%)", "#b91c1c", "#fee2e2"),
+        "Nhẹ": ("Nhẹ", "#14532d", "#bbf7d0"),
+        "TB": ("Trung bình", "#78350f", "#fde68a"),
+        "Nặng": ("Nặng", "#7f1d1d", "#fecaca"),
     }
-    tier_text, tier_fg, tier_bg = tier_map.get(entry["tier"], (entry["tier"], "#1f2937", "#f3f4f6"))
-    badge_bg = "#fef2f2" if entry.get("is_failure") else "#ecfdf5"
-    badge_fg = "#991b1b" if entry.get("is_failure") else "#135E24"
-    badge_border = "#fca5a5" if entry.get("is_failure") else "#86efac"
+    tier_text, tier_fg, tier_bg = tier_map.get(entry["tier"], (entry["tier"], "#0f172a", "#e2e8f0"))
+    badge_bg = "#fee2e2" if entry.get("is_failure") else "#dcfce7"
+    badge_fg = "#7f1d1d" if entry.get("is_failure") else "#14532d"
+    badge_border = "#f87171" if entry.get("is_failure") else "#4ade80"
 
     return f"""
-    <div style="border:1.5px solid #cbd5e1; border-radius:10px; padding:14px 16px; background:#ffffff; font-family:system-ui,-apple-system,sans-serif;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
-        <span style="font-size:15px; font-weight:700; color:#135E24;">THÔNG TIN MẪU COCO-A #{entry['index']:02d}</span>
-        <span style="background:{badge_bg}; color:{badge_fg}; border:1px solid {badge_border}; padding:3px 10px; border-radius:999px; font-size:12.5px; font-weight:600;">
+    <div class="demo-light-card" style="border:1.5px solid #94a3b8; border-radius:10px; padding:12px 14px; background:#ffffff !important; color:#0f172a !important;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+        <span style="font-size:14.5px; font-weight:800; color:#135E24 !important;">MẪU #{entry['index']:02d} • COCO-A</span>
+        <span style="background:{badge_bg} !important; color:{badge_fg} !important; border:1px solid {badge_border}; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:700;">
           {entry['badge']}
         </span>
       </div>
-      <table style="width:100%; border-collapse:collapse; font-size:14px;">
-        <tr style="border-bottom:1px solid #f1f5f9;">
-          <td style="padding:7px 4px; color:#475569; width:44%;">• <b>Mã định danh (ID):</b></td>
-          <td style="padding:7px 4px; font-family:monospace; color:#0f172a;">{entry['sample_id']}</td>
+      <table style="width:100%; border-collapse:collapse; font-size:13.5px; background:#ffffff !important;">
+        <tr style="border-bottom:1px solid #e2e8f0;">
+          <td style="padding:6px 4px; color:#334155 !important; font-weight:600; width:38%;">Lớp mục tiêu (<i>c</i>)</td>
+          <td style="padding:6px 4px;"><span style="background:#135E24 !important; color:#ffffff !important; padding:2px 10px; border-radius:6px; font-weight:700;">{entry['label']}</span></td>
         </tr>
-        <tr style="border-bottom:1px solid #f1f5f9;">
-          <td style="padding:7px 4px; color:#475569;">• <b>Lớp mục tiêu (<i>c</i>):</b></td>
-          <td style="padding:7px 4px;"><span style="background:#135E24; color:white; padding:2px 10px; border-radius:6px; font-weight:700;">{entry['label']}</span></td>
-        </tr>
-        <tr style="border-bottom:1px solid #f1f5f9;">
-          <td style="padding:7px 4px; color:#475569;">• <b>Tỷ lệ che khuất:</b></td>
-          <td style="padding:7px 4px;">
-            <b style="font-size:15px; color:#0f172a;">{entry['hidden_pct']:.1f}%</b>
-            <span style="background:{tier_bg}; color:{tier_fg}; padding:2px 8px; border-radius:6px; font-size:12px; font-weight:600; margin-left:6px;">{tier_text}</span>
+        <tr style="border-bottom:1px solid #e2e8f0;">
+          <td style="padding:6px 4px; color:#334155 !important; font-weight:600;">Tỷ lệ che khuất</td>
+          <td style="padding:6px 4px;">
+            <b style="font-size:14.5px; color:#0f172a !important;">{entry['hidden_pct']:.1f}%</b>
+            <span style="background:{tier_bg} !important; color:{tier_fg} !important; padding:2px 8px; border-radius:6px; font-size:12px; font-weight:700; margin-left:6px;">{tier_text}</span>
           </td>
         </tr>
-        <tr style="border-bottom:1px solid #f1f5f9;">
-          <td style="padding:7px 4px; color:#475569;">• <b>Kích thước gốc (<i>H × W</i>):</b></td>
-          <td style="padding:7px 4px; font-family:monospace; color:#0f172a;">{entry['height']} × {entry['width']} px</td>
+        <tr style="border-bottom:1px solid #e2e8f0;">
+          <td style="padding:6px 4px; color:#334155 !important; font-weight:600;">Kích thước (<i>H × W</i>)</td>
+          <td style="padding:6px 4px; font-family:monospace; font-weight:600; color:#0f172a !important;">{entry['height']} × {entry['width']} px</td>
         </tr>
         <tr>
-          <td style="padding:7px 4px; color:#475569;">• <b>Nguồn mặt nạ:</b></td>
-          <td style="padding:7px 4px; color:#0f172a;">COCO-A Ground Truth (<code style="color:#15803d;">M_vis</code> xanh lá, <code style="color:#b91c1c;">M_occ</code> đỏ)</td>
+          <td style="padding:6px 4px; color:#334155 !important; font-weight:600;">Mã mẫu</td>
+          <td style="padding:6px 4px; font-family:monospace; font-size:12.5px; color:#334155 !important;">{entry['sample_id']}</td>
         </tr>
       </table>
     </div>
@@ -344,18 +335,18 @@ def build_metrics_table_html(
     prop_vram_gb: float,
     mode_label: str = "Cache",
 ) -> str:
-    """Render Tab 1 HTML table of the 6 unified metrics + system cost footer."""
+    """Render Tab 1 high-contrast HTML table of the 6 unified metrics + time & VRAM."""
     spec = [
-        ("CLIP_score", "CLIP Score (↑)", "Kế thừa CVPR 2025", True, 3),
-        ("LPIPS", "LPIPS (↓)", "Kế thừa CVPR 2025", False, 3),
-        ("Feature_Similarity", "Feature Similarity — DINO (↑)", "Kế thừa CVPR 2025", True, 3),
-        ("SSIM", "SSIM (↑)", "Kế thừa CVPR 2025", True, 3),
-        ("seam_mae", "Seam MAE (↓)", "Độ đo bổ sung (Biên 2px)", False, 3),
-        ("color_hist_sim", "Color Hist Sim (↑)", "Độ đo bổ sung (Màu RGB)", True, 3),
+        ("CLIP_score", "CLIP Score (↑)", True, 3),
+        ("LPIPS", "LPIPS (↓)", False, 3),
+        ("Feature_Similarity", "Feature Similarity (↑)", True, 3),
+        ("SSIM", "SSIM (↑)", True, 3),
+        ("seam_mae", "Seam MAE (↓)", False, 3),
+        ("color_hist_sim", "Color Hist Sim (↑)", True, 3),
     ]
     rows_html = []
     wins = 0
-    for key, title, group_tag, higher_better, digits in spec:
+    for key, title, higher_better, digits in spec:
         bv = float(base_metrics.get(key, 0.0))
         pv = float(prop_metrics.get(key, 0.0))
         diff = pv - bv
@@ -367,63 +358,50 @@ def build_metrics_table_html(
             prop_bg = "#dcfce7"
             prop_fg = "#14532d"
             delta_fg = "#15803d"
-            badge = "✓ Tốt hơn"
         elif is_tie:
-            prop_bg = "#f8fafc"
-            prop_fg = "#334155"
-            delta_fg = "#475569"
-            badge = "= Ngang nhau"
+            prop_bg = "#f1f5f9"
+            prop_fg = "#1e293b"
+            delta_fg = "#334155"
         else:
             prop_bg = "#ffedd5"
             prop_fg = "#9a3412"
             delta_fg = "#c2410c"
-            badge = "⚠ Kém hơn"
 
         rows_html.append(
             f"""
-            <tr style="border-bottom:1px solid #e2e8f0;">
-              <td style="padding:9px 12px; font-weight:600; color:#0f172a;">
-                {title}
-                <span style="display:block; font-size:11.5px; font-weight:400; color:#64748b;">{group_tag}</span>
-              </td>
-              <td style="padding:9px 12px; text-align:center; font-family:monospace; font-size:14.5px; color:#334155;">
-                {bv:.{digits}f}
-              </td>
-              <td style="padding:9px 12px; text-align:center; font-family:monospace; font-size:14.5px; font-weight:700; background:{prop_bg}; color:{prop_fg};">
-                {pv:.{digits}f}
-              </td>
-              <td style="padding:9px 12px; text-align:center; font-family:monospace; font-size:14px; font-weight:700; color:{delta_fg};">
-                {diff:+.{digits}f} ({pct:+.1f}%)
-                <span style="display:inline-block; margin-left:6px; font-family:system-ui; font-size:11.5px; padding:1px 7px; border-radius:999px; background:{prop_bg}; color:{prop_fg};">{badge}</span>
-              </td>
+            <tr style="border-bottom:1px solid #e2e8f0; background:#ffffff !important;">
+              <td style="padding:8px 12px; font-weight:700; color:#0f172a !important; background:#ffffff !important;">{title}</td>
+              <td style="padding:8px 12px; text-align:center; font-family:monospace; font-size:14.5px; color:#1e293b !important; background:#ffffff !important;">{bv:.{digits}f}</td>
+              <td style="padding:8px 12px; text-align:center; font-family:monospace; font-size:14.5px; font-weight:800; background:{prop_bg} !important; color:{prop_fg} !important;">{pv:.{digits}f}</td>
+              <td style="padding:8px 12px; text-align:center; font-family:monospace; font-size:14px; font-weight:700; color:{delta_fg} !important; background:#ffffff !important;">{diff:+.{digits}f} ({pct:+.1f}%)</td>
             </tr>
             """
         )
 
     return f"""
-    <div style="font-family:system-ui,-apple-system,sans-serif; border:1px solid #cbd5e1; border-radius:10px; overflow:hidden; background:white;">
-      <div style="background:#135E24; color:white; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-weight:700; font-size:15px;">BẢNG ĐỐI CHIẾU 6 ĐỘ ĐO ĐỊNH LƯỢNG TRÊN MẪU HIỆN TẠI</span>
-        <span style="background:rgba(255,255,255,0.18); padding:2px 10px; border-radius:999px; font-size:12.5px;">
-          Proposed thắng {wins}/6 độ đo • Nguồn: {mode_label}
+    <div class="demo-light-card" style="border:1.5px solid #94a3b8; border-radius:10px; overflow:hidden; background:#ffffff !important; color:#0f172a !important;">
+      <div style="background:#135E24 !important; color:#ffffff !important; padding:9px 14px; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-weight:800; font-size:14.5px; color:#ffffff !important;">BẢNG 6 ĐỘ ĐO ĐỊNH LƯỢNG</span>
+        <span style="background:#ffffff !important; color:#135E24 !important; padding:2px 10px; border-radius:999px; font-size:12.5px; font-weight:800;">
+          Proposed thắng {wins}/6 • {mode_label}
         </span>
       </div>
-      <table style="width:100%; border-collapse:collapse; font-size:14px;">
+      <table style="width:100%; border-collapse:collapse; font-size:14px; background:#ffffff !important;">
         <thead>
-          <tr style="background:#f1f5f9; border-bottom:2px solid #cbd5e1; color:#1e293b;">
-            <th style="padding:9px 12px; text-align:left;">Độ đo (Chiều tối ưu)</th>
-            <th style="padding:9px 12px; text-align:center;">Baseline (SD2 Direct)</th>
-            <th style="padding:9px 12px; text-align:center; background:#eaf5ec; color:#135E24;">Đề xuất (Proposed)</th>
-            <th style="padding:9px 12px; text-align:center;">Chênh lệch (Δ Proposed vs. Baseline)</th>
+          <tr style="background:#e2e8f0 !important; border-bottom:2px solid #94a3b8;">
+            <th style="padding:8px 12px; text-align:left; color:#0f172a !important; background:#e2e8f0 !important;">Độ đo</th>
+            <th style="padding:8px 12px; text-align:center; color:#0f172a !important; background:#e2e8f0 !important;">Baseline</th>
+            <th style="padding:8px 12px; text-align:center; color:#135E24 !important; background:#dcfce7 !important;">Proposed</th>
+            <th style="padding:8px 12px; text-align:center; color:#0f172a !important; background:#e2e8f0 !important;">Chênh lệch (Δ)</th>
           </tr>
         </thead>
         <tbody>
           {''.join(rows_html)}
         </tbody>
       </table>
-      <div style="background:#f8fafc; padding:10px 14px; border-top:1px solid #cbd5e1; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13.5px; color:#334155;">
-        <div>⏱ <b>Thời gian suy luận:</b> Baseline = <code style="font-weight:700;">{base_seconds:.2f} s</code> &nbsp;|&nbsp; Proposed = <code style="font-weight:700; color:#135E24;">{prop_seconds:.2f} s</code></div>
-        <div>💾 <b>VRAM đỉnh (Peak VRAM):</b> Baseline = <code style="font-weight:700;">{base_vram_gb:.2f} GB</code> &nbsp;|&nbsp; Proposed = <code style="font-weight:700; color:#135E24;">{prop_vram_gb:.2f} GB</code> (Sequential Offload &lt; 15 GB T4)</div>
+      <div style="background:#f1f5f9 !important; padding:9px 14px; border-top:1px solid #cbd5e1; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13.5px; color:#0f172a !important;">
+        <div style="color:#0f172a !important;"><b>Thời gian suy luận:</b> Baseline <code style="background:#ffffff !important; color:#0f172a !important; padding:1px 6px; border-radius:4px; border:1px solid #cbd5e1;">{base_seconds:.2f}s</code> | Proposed <code style="background:#dcfce7 !important; color:#14532d !important; padding:1px 6px; border-radius:4px; font-weight:700;">{prop_seconds:.2f}s</code></div>
+        <div style="color:#0f172a !important;"><b>VRAM đỉnh:</b> Baseline <code style="background:#ffffff !important; color:#0f172a !important; padding:1px 6px; border-radius:4px; border:1px solid #cbd5e1;">{base_vram_gb:.2f} GB</code> | Proposed <code style="background:#dcfce7 !important; color:#14532d !important; padding:1px 6px; border-radius:4px; font-weight:700;">{prop_vram_gb:.2f} GB</code></div>
       </div>
     </div>
     """
@@ -437,7 +415,7 @@ def build_auto_summary_text(
     d_ctx: str,
     med_rgb: list[int],
 ) -> str:
-    """Generate a data-driven 1-2 line automatic interpretation of the sample's results."""
+    """Generate a concise 1-line summary focused on key demo takeaways."""
     b_seam, p_seam = base_metrics["seam_mae"], prop_metrics["seam_mae"]
     b_ssim, p_ssim = base_metrics["SSIM"], prop_metrics["SSIM"]
     b_clip, p_clip = base_metrics["CLIP_score"], prop_metrics["CLIP_score"]
@@ -445,29 +423,20 @@ def build_auto_summary_text(
 
     if entry.get("is_failure"):
         if d_ctx == "donut":
-            return (
-                f"⚠ Phân tích ca lỗi (Slide 18): RAM++ phát hiện thẻ vật cản 'donut' trên ảnh gốc và CLIP chọn nhầm làm "
-                f"d_ctx='donut', tạo Positive Prompt 'Plate (donut)' khiến SD2 vẽ lại bánh tại vùng M_occ (CLIP={p_clip:.2f})."
-            )
-        return (
-            f"⚠ Phân tích ca lỗi (Slide 18): Thành bồn tắm màu đen chiếm đa số trên M_vis kéo median(I[M_vis])={tuple(med_rgb)} "
-            f"về tông đen tuyền, khởi tạo lệch hoàn toàn so với lòng bồn trắng làm tăng Seam MAE lên {p_seam:.1f}."
-        )
+            return f"Ca lỗi: CLIP chọn nhầm d_ctx='donut' đưa vào Positive Prompt 'Plate (donut)' (CLIP={p_clip:.2f})."
+        return f"Ca lỗi: Thành đen chiếm đa số M_vis kéo median={tuple(med_rgb)} lệch tông lòng bồn trắng (Seam MAE={p_seam:.1f})."
 
-    parts = []
+    highlights = []
     if p_seam < b_seam:
         seam_drop = (b_seam - p_seam) / max(b_seam, 1e-6) * 100.0
-        parts.append(f"giảm Seam MAE {seam_drop:.1f}% ({b_seam:.1f} → {p_seam:.1f}) nhờ Hòa trộn biên Full-Res 5 px")
+        highlights.append(f"Seam MAE giảm {seam_drop:.1f}% ({b_seam:.1f} → {p_seam:.1f})")
     if p_ssim > b_ssim:
-        ssim_gain = (p_ssim - b_ssim) / max(b_ssim, 1e-6) * 100.0
-        parts.append(f"tăng SSIM +{ssim_gain:.1f}% ({b_ssim:.3f} → {p_ssim:.3f})")
+        highlights.append(f"SSIM tăng {b_ssim:.3f} → {p_ssim:.3f}")
     if p_col > b_col:
-        parts.append(f"nâng độ đồng nhất màu Color Hist ({b_col:.2f} → {p_col:.2f}) nhờ khởi tạo màu trung vị RGB{tuple(med_rgb)}")
+        highlights.append(f"Color Hist {b_col:.2f} → {p_col:.2f}")
     if occluders:
-        parts.append(f"loại bỏ vật cản {occluders} qua Occluder-Aware Negative Prompt (CLIP {b_clip:.2f} → {p_clip:.2f})")
-
-    joined = ", ".join(parts) if parts else "duy trì độ khớp cấu trúc và biên ổn định hơn Baseline"
-    return f"Nhận xét tự động: Trên mẫu '{entry['label']}', Proposed {joined}."
+        highlights.append(f"chặn vật cản {occluders}")
+    return f"Proposed ({entry['label']}): " + "; ".join(highlights) + "." if highlights else f"Proposed ({entry['label']}): ổn định hơn Baseline."
 
 
 def build_explainability_html(
@@ -476,11 +445,11 @@ def build_explainability_html(
     prop_info: dict[str, Any],
     auto_summary: str,
 ) -> str:
-    """Render Tab 2 Explainability view showing the 4 modules' internal states."""
+    """Render Tab 2 high-contrast Explainability view (4 modules, concise)."""
     ram_tags = prop_info.get("ram_tags") or []
     filtered_bg = [t for t in ram_tags if t.strip().lower() in _SCENE_BACKGROUND_TAGS]
     kept_tags = [t for t in ram_tags if t.strip().lower() not in _SCENE_BACKGROUND_TAGS]
-    d_ctx = prop_info.get("context_descriptor") or "(Không thêm — giữ nhãn gốc sạch)"
+    d_ctx = prop_info.get("context_descriptor") or "(rỗng)"
     occluders = prop_info.get("occluder_classes") or []
     med_rgb = prop_info.get("median_rgb") or [255, 255, 255]
     med_hex = "#{:02x}{:02x}{:02x}".format(*med_rgb)
@@ -490,91 +459,73 @@ def build_explainability_html(
 
     occ_badges = (
         " ".join(
-            f"<span style='background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; padding:2px 8px; border-radius:6px; font-family:monospace; font-size:12.5px; font-weight:700;'>{o}</span>"
+            f"<span style='background:#fee2e2 !important; color:#7f1d1d !important; border:1px solid #f87171; padding:1px 8px; border-radius:5px; font-family:monospace; font-size:12.5px; font-weight:700;'>{o}</span>"
             for o in occluders
         )
         if occluders
-        else "<span style='color:#64748b;'>(Không phát hiện vật cản chồng lấn)</span>"
+        else "<span style='color:#475569 !important;'>(không có)</span>"
     )
-    bg_badges = (
-        ", ".join(f"<code>{b}</code>" for b in filtered_bg[:10])
-        if filtered_bg
-        else "<i>(Không có thẻ nền nhiễu)</i>"
-    )
+    bg_text = ", ".join(filtered_bg[:8]) if filtered_bg else "(không có)"
 
     return f"""
-    <div style="font-family:system-ui,-apple-system,sans-serif; display:flex; flex-direction:column; gap:12px;">
-      <!-- Auto Summary Banner -->
-      <div style="background:#ecfdf5; border-left:5px solid #135E24; padding:10px 14px; border-radius:6px; font-size:14px; color:#064e3b; font-weight:600;">
-        💡 {auto_summary}
+    <div class="demo-light-card" style="display:flex; flex-direction:column; gap:10px; color:#0f172a !important;">
+      <div style="background:#dcfce7 !important; border-left:5px solid #135E24; padding:9px 12px; border-radius:6px; font-size:13.5px; color:#14532d !important; font-weight:700;">
+        {auto_summary}
       </div>
 
-      <!-- Grid: Prompt Comparison vs Color & Loop State -->
       <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:12px;">
-        <!-- Left Card: Module 1 & 3 Prompt Engineering -->
-        <div style="border:1px solid #cbd5e1; border-radius:8px; padding:12px 14px; background:white;">
-          <div style="font-weight:700; color:#135E24; font-size:14.5px; margin-bottom:8px; border-bottom:1px solid #e2e8f0; padding-bottom:5px;">
-            1. ĐỐI CHIẾU ĐIỀU KIỆN VĂN BẢN (MODULE 1 &amp; MODULE 3)
+        <div style="border:1.5px solid #94a3b8; border-radius:8px; padding:11px 13px; background:#ffffff !important; color:#0f172a !important;">
+          <div style="font-weight:800; color:#135E24 !important; font-size:14px; margin-bottom:8px; border-bottom:1.5px solid #e2e8f0; padding-bottom:4px;">
+            1. PROMPT ĐỘNG (MODULE 1 &amp; 3)
           </div>
-          <div style="font-size:13px; line-height:1.5; color:#1e293b;">
+          <div style="font-size:13px; line-height:1.45; color:#0f172a !important;">
             <div style="margin-bottom:6px;">
-              <b style="color:#475569;">• [Baseline] Positive Prompt tĩnh:</b><br/>
-              <code style="display:block; background:#f8fafc; padding:5px 8px; border-radius:5px; border:1px solid #e2e8f0; color:#334155;">{base_info['prompt']}</code>
+              <b style="color:#334155 !important;">Baseline Prompt (tĩnh):</b>
+              <code style="display:block; background:#f1f5f9 !important; color:#0f172a !important; padding:4px 8px; border-radius:5px; border:1px solid #cbd5e1; margin-top:2px;">{base_info['prompt']}</code>
             </div>
             <div style="margin-bottom:6px;">
-              <b style="color:#135E24;">• [Proposed - Module 1] Thẻ RAM++ giữ lại ({len(kept_tags)} thẻ):</b><br/>
-              <span style="font-size:12px; color:#334155;">{', '.join(kept_tags[:18])}{'...' if len(kept_tags) > 18 else ''}</span><br/>
-              <span style="font-size:12px; color:#64748b;">↳ Đã lọc bỏ thẻ nền (<code>_SCENE_BACKGROUND_TAGS</code>): {bg_badges}</span>
+              <b style="color:#135E24 !important;">RAM++ ({len(kept_tags)} thẻ giữ):</b>
+              <span style="font-size:12px; color:#1e293b !important;">{', '.join(kept_tags[:12])}{'...' if len(kept_tags) > 12 else ''}</span><br/>
+              <span style="font-size:12px; color:#475569 !important;">Đã lọc nền: <b>{bg_text}</b></span>
             </div>
             <div style="margin-bottom:6px;">
-              <b style="color:#135E24;">• [Proposed - Module 1] Ngữ cảnh CLIP (<i>d</i><sub>ctx</sub>) &amp; Positive Prompt động:</b>
-              <span style="background:#dcfce7; color:#14532d; padding:1px 8px; border-radius:5px; font-family:monospace; font-weight:700; margin-left:4px;">d_ctx = "{d_ctx}"</span>
-              <code style="display:block; background:#f0fdf4; padding:5px 8px; border-radius:5px; border:1px solid #bbf7d0; color:#14532d; margin-top:3px; font-weight:600;">{prop_info['prompt']}</code>
+              <b style="color:#135E24 !important;">Positive Prompt động</b>
+              <span style="background:#dcfce7 !important; color:#14532d !important; padding:1px 7px; border-radius:5px; font-family:monospace; font-weight:700; margin-left:4px;">d_ctx="{d_ctx}"</span>
+              <code style="display:block; background:#f0fdf4 !important; color:#14532d !important; padding:4px 8px; border-radius:5px; border:1px solid #86efac; margin-top:3px; font-weight:600;">{prop_info['prompt']}</code>
             </div>
             <div>
-              <b style="color:#991b1b;">• [Proposed - Module 3] Vật cản phát hiện (<i>N</i><sub>occ</sub>) &amp; Negative Prompt động:</b><br/>
-              <div style="margin:4px 0;">{occ_badges}</div>
-              <code style="display:block; background:#fef2f2; padding:5px 8px; border-radius:5px; border:1px solid #fecaca; color:#7f1d1d; font-size:12px;">{prop_info['negative_prompt']}</code>
+              <b style="color:#991b1b !important;">Vật cản N_occ &amp; Negative Prompt động:</b> {occ_badges}
+              <code style="display:block; background:#fef2f2 !important; color:#7f1d1d !important; padding:4px 8px; border-radius:5px; border:1px solid #fca5a5; margin-top:3px; font-size:12px;">{prop_info['negative_prompt']}</code>
             </div>
           </div>
         </div>
 
-        <!-- Right Card: Module 4 Color Seeding & Progressive Loop -->
-        <div style="border:1px solid #cbd5e1; border-radius:8px; padding:12px 14px; background:white; display:flex; flex-direction:column; justify-content:space-between;">
-          <div>
-            <div style="font-weight:700; color:#135E24; font-size:14.5px; margin-bottom:8px; border-bottom:1px solid #e2e8f0; padding-bottom:5px;">
-              2. KHỞI TẠO MÀU M_occ &amp; TIẾN TRÌNH LẶP (MODULE 4)
-            </div>
-            <div style="font-size:13px; color:#1e293b; margin-bottom:10px;">
-              <b>• So sánh màu khởi tạo vùng bị che (<i>M</i><sub>occ</sub>) trước khi khuếch tán SD2:</b>
-              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:8px;">
-                <div style="border:1px solid #cbd5e1; border-radius:6px; padding:8px; display:flex; align-items:center; gap:10px; background:#f8fafc;">
-                  <div style="width:38px; height:38px; border-radius:6px; background:#7f7f7f; border:1px solid #475569; flex-shrink:0;"></div>
-                  <div style="font-size:12px;">
-                    <b>Baseline (Xám 127)</b><br/>
-                    <code>RGB(127, 127, 127)</code><br/>
-                    <span style="color:#64748b;">#7f7f7f (Cố định)</span>
-                  </div>
-                </div>
-                <div style="border:1.5px solid #135E24; border-radius:6px; padding:8px; display:flex; align-items:center; gap:10px; background:#f0fdf4;">
-                  <div style="width:38px; height:38px; border-radius:6px; background:{med_hex}; border:1px solid #1e293b; flex-shrink:0;"></div>
-                  <div style="font-size:12px;">
-                    <b style="color:#135E24;">Proposed (Median)</b><br/>
-                    <code>RGB({med_rgb[0]}, {med_rgb[1]}, {med_rgb[2]})</code><br/>
-                    <span style="color:#15803d; font-family:monospace;">{med_hex}</span>
-                  </div>
-                </div>
+        <div style="border:1.5px solid #94a3b8; border-radius:8px; padding:11px 13px; background:#ffffff !important; color:#0f172a !important;">
+          <div style="font-weight:800; color:#135E24 !important; font-size:14px; margin-bottom:8px; border-bottom:1.5px solid #e2e8f0; padding-bottom:4px;">
+            2. KHỞI TẠO MÀU &amp; VÒNG LẶP (MODULE 4)
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:10px;">
+            <div style="border:1px solid #94a3b8; border-radius:6px; padding:8px; display:flex; align-items:center; gap:9px; background:#f8fafc !important;">
+              <div style="width:34px; height:34px; border-radius:6px; background:#7f7f7f !important; border:1px solid #334155; flex-shrink:0;"></div>
+              <div style="font-size:12px; color:#0f172a !important;">
+                <b style="color:#0f172a !important;">Baseline</b><br/>
+                <code style="background:#e2e8f0 !important; color:#0f172a !important; padding:0 4px; border-radius:3px;">(127,127,127)</code><br/>
+                <span style="color:#475569 !important; font-family:monospace;">#7f7f7f</span>
               </div>
             </div>
-
-            <div style="font-size:13px; color:#1e293b; border-top:1px solid #f1f5f9; padding-top:8px;">
-              <b>• Tiến trình lặp Progressive Amodal Loop:</b>
-              <div style="margin-top:5px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px;">
-                <div>Số vòng lặp thực tế: <b style="color:#135E24; font-size:14px;">t = {n_iters} / {max_iter}</b> (T<sub>max</sub> = {max_iter})</div>
-                <div style="margin-top:4px; color:#334155; font-size:12.5px;">↳ <b>Lý do dừng:</b> {stop_reason}</div>
-                <div style="margin-top:4px; color:#334155; font-size:12.5px;">↳ <b>Hậu xử lý:</b> Hòa trộn biên <code>Full-Res Alpha Blending ({entry['height']}×{entry['width']}, dải 5 px)</code> bảo toàn 100% pixel gốc trên <i>M</i><sub>vis</sub>.</div>
+            <div style="border:1.5px solid #135E24; border-radius:6px; padding:8px; display:flex; align-items:center; gap:9px; background:#f0fdf4 !important;">
+              <div style="width:34px; height:34px; border-radius:6px; background:{med_hex} !important; border:1px solid #0f172a; flex-shrink:0;"></div>
+              <div style="font-size:12px; color:#0f172a !important;">
+                <b style="color:#135E24 !important;">Proposed</b><br/>
+                <code style="background:#dcfce7 !important; color:#14532d !important; padding:0 4px; border-radius:3px;">({med_rgb[0]},{med_rgb[1]},{med_rgb[2]})</code><br/>
+                <span style="color:#14532d !important; font-family:monospace; font-weight:700;">{med_hex}</span>
               </div>
             </div>
+          </div>
+          <div style="background:#f8fafc !important; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; font-size:12.8px; color:#0f172a !important; line-height:1.45;">
+            <div><b>Vòng lặp:</b> <b style="color:#135E24 !important;">{n_iters} / {max_iter}</b></div>
+            <div style="margin-top:3px;"><b>Dừng:</b> {stop_reason}</div>
+            <div style="margin-top:3px;"><b>Ghép biên:</b> Full-Res Alpha Blending ({entry['height']}×{entry['width']}, 5 px)</div>
           </div>
         </div>
       </div>
@@ -991,73 +942,76 @@ def build_demo_app(runtime: DemoRuntime | None = None):
 
     css = """
     .uit-header {
-      background: linear-gradient(135deg, #135E24 0%, #0f4c1d 100%);
-      color: white;
-      padding: 16px 22px;
-      border-radius: 12px;
-      margin-bottom: 10px;
-      box-shadow: 0 2px 8px rgba(19, 94, 36, 0.18);
+      background: linear-gradient(135deg, #135E24 0%, #0f4c1d 100%) !important;
+      color: #ffffff !important;
+      padding: 14px 20px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .uit-header h1, .uit-header p, .uit-header div {
+      color: #ffffff !important;
     }
     .uit-header h1 {
       margin: 0;
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
-      color: white !important;
     }
     .uit-header p {
-      margin: 4px 0 0 0;
-      font-size: 13.5px;
-      opacity: 0.92;
+      margin: 3px 0 0 0;
+      font-size: 13px;
       color: #e2e8f0 !important;
+    }
+    .demo-light-card, .demo-light-card div, .demo-light-card td, .demo-light-card th, .demo-light-card span, .demo-light-card b {
+      font-family: system-ui, -apple-system, sans-serif;
     }
     .log-box textarea {
       font-family: 'JetBrains Mono', 'Consolas', monospace !important;
       font-size: 12.5px !important;
       line-height: 1.45 !important;
       background-color: #0f172a !important;
-      color: #e2e8f0 !important;
+      color: #f8fafc !important;
     }
     """
 
-    with gr.Blocks(title="CS331 Demo — Open-World Amodal Appearance Completion", css=css) as demo:
+    with gr.Blocks(title="Open-World Amodal Completion — Demo", css=css) as demo:
         # 1. HEADER
         gr.HTML(
             f"""
             <div class="uit-header">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                 <div>
-                  <h1>Open-World Amodal Appearance Completion — Baseline vs. Proposed</h1>
-                  <p>CS331.R11 Computer Vision Project • UIT — Đối chiếu trực tiếp trên tập dữ liệu chuẩn COCO-A (Có sẵn GT Masks)</p>
+                  <h1>Open-World Amodal Appearance Completion</h1>
+                  <p>Baseline (SD2 Direct) vs. Đề xuất (Proposed) • COCO-A</p>
                 </div>
-                <div style="background:rgba(255,255,255,0.16); padding:6px 14px; border-radius:999px; font-size:13px; font-weight:600;">
-                  Thiết bị: {rt.device.upper()} • Single-Load Cache • Queue(max_size=5)
+                <div style="background:rgba(255,255,255,0.2); padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:700; color:#ffffff !important;">
+                  {rt.device.upper()} • Queue(5)
                 </div>
               </div>
             </div>
             """
         )
 
-        # 2. CONTROL BAR: CHỌN MẪU COCO-A
+        # 2. CONTROL BAR
         with gr.Group():
             with gr.Row(equal_height=True):
                 tier_radio = gr.Radio(
-                    choices=["Tất cả (15)", "Nhẹ (< 20%)", "TB (20%–50%)", "Nặng (> 50%)", "★ Mẫu Slide 17–18"],
+                    choices=["Tất cả (15)", "Nhẹ (< 20%)", "TB (20–50%)", "Nặng (> 50%)", "★ Slide 17–18"],
                     value="Tất cả (15)",
-                    label="Bộ lọc mức độ che khuất (COCO-A)",
+                    label="Mức che khuất",
                     scale=3,
                 )
                 sample_dropdown = gr.Dropdown(
                     choices=all_choices,
                     value=default_choice,
-                    label="Danh sách 15 mẫu đại diện COCO-A (Bao gồm mẫu định tính Slide 17 & ca lỗi Slide 18)",
+                    label="Chọn mẫu COCO-A",
                     scale=5,
                 )
-            with gr.Accordion("Bộ sưu tập 15 mẫu COCO-A (Bấm trực tiếp vào ảnh để chọn mẫu)", open=False):
+            with gr.Accordion("Xem lưới 15 mẫu COCO-A", open=False):
                 sample_gallery = gr.Gallery(
                     value=gallery_items,
-                    label="Kho mẫu tuyển chọn COCO-A",
+                    label="Bấm vào ảnh để chọn mẫu",
                     columns=5,
-                    height=220,
+                    height=210,
                     allow_preview=False,
                 )
             with gr.Row(equal_height=True):
@@ -1066,89 +1020,89 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                     precision=0,
                     minimum=0,
                     maximum=999999,
-                    label="Seed (SD2 Generator)",
+                    label="Seed",
                     scale=1,
                 )
                 live_gpu_checkbox = gr.Checkbox(
                     value=False,
-                    label="Chạy trực tiếp trên GPU (Live Inference) — Bỏ chọn để Dùng Cache tức thì (< 0.5s khi Q&A)",
+                    label="Chạy trực tiếp GPU (bỏ chọn = Dùng Cache)",
                     scale=3,
                 )
                 run_btn = gr.Button(
-                    "▶ CHẠY SO SÁNH (BASELINE vs. PROPOSED)",
+                    "▶ CHẠY SO SÁNH",
                     variant="primary",
                     scale=2,
                 )
 
-        # 3. INPUT PREVIEW & SAMPLE METADATA (Updated immediately on sample selection)
+        # 3. INPUT PREVIEW & SAMPLE METADATA
         with gr.Row(equal_height=True):
             with gr.Column(scale=7):
-                gr.Markdown("### ĐẦU VÀO (INPUT & GT MASKS — Cập nhật ngay khi chọn mẫu)")
+                gr.Markdown("### Đầu vào (Input & GT Masks)")
                 with gr.Row():
                     in_overlay_img = gr.Image(
                         value=default_inputs["overlay_img"],
-                        label="1. Ảnh gốc I + phủ vùng che khuất M_occ (Đỏ)",
+                        label="Ảnh gốc + M_occ (Đỏ)",
                         type="numpy",
                         interactive=False,
                         height=230,
                     )
                     in_vis_img = gr.Image(
                         value=default_inputs["vis_white_crop"],
-                        label="2. Phần nhìn thấy I[M_vis] (Nền trắng 255)",
+                        label="Vùng nhìn thấy I[M_vis]",
                         type="numpy",
                         interactive=False,
                         height=230,
                     )
                     in_mask_img = gr.Image(
                         value=default_inputs["mask_map"],
-                        label="3. Bản đồ mặt nạ M_vis (Xanh) / M_occ (Đỏ)",
+                        label="Mask M_vis (Xanh) / M_occ (Đỏ)",
                         type="numpy",
                         interactive=False,
                         height=230,
                     )
             with gr.Column(scale=5):
-                gr.Markdown("### THÔNG TIN MẪU & TÓM TẮT NHANH")
+                gr.Markdown("### Thông tin mẫu")
                 sample_info_html = gr.HTML(value=default_inputs["info_html"])
                 quick_summary_box = gr.Textbox(
                     value=init_sum,
-                    label="Tóm tắt tự động kết quả trên mẫu đang chọn",
+                    label="Nhận xét nhanh",
                     lines=2,
                     interactive=False,
                 )
 
-        # 4. VISUAL OUTPUT: SIDE-BY-SIDE & IMAGE SLIDER
-        gr.Markdown("### KẾT QUẢ TRỰC QUAN (OUTPUT — Nền trắng 255 đồng bộ với Slide)")
+        # 4. VISUAL OUTPUT
+        gr.Markdown("### Kết quả trực quan (Baseline vs. Proposed)")
         with gr.Tabs():
-            with gr.TabItem("So sánh song song (Baseline vs. Proposed)"):
+            with gr.TabItem("So sánh song song"):
                 with gr.Row(equal_height=True):
                     out_base_img = gr.Image(
                         value=init_b,
-                        label="Baseline (SD2 Direct — Prompt tĩnh + Khởi tạo xám 127)",
+                        label="Baseline (SD2 Direct)",
                         type="numpy",
                         interactive=False,
                         height=320,
                     )
                     out_prop_img = gr.Image(
                         value=init_p,
-                        label="Đề xuất (Proposed — 4 Mô-đun + Màu trung vị + Hòa trộn biên 5 px)",
+                        label="Đề xuất (Proposed)",
                         type="numpy",
                         interactive=False,
                         height=320,
                     )
-            with gr.TabItem("Thanh kéo đối chiếu trực tiếp (ImageSlider — Soi đường biên 5 px & màu sắc)"):
+            with gr.TabItem("Thanh kéo so sánh (ImageSlider)"):
                 with gr.Row():
                     slider_mode = gr.Radio(
                         choices=[
-                            "Kéo so sánh: Baseline (Trái) ↔ Proposed (Phải)",
-                            "Kéo so sánh: Phần nhìn thấy I[M_vis] (Trái) ↔ Proposed (Phải)",
+                            "Baseline ↔ Proposed",
+                            "Vùng nhìn thấy I[M_vis] ↔ Proposed",
                         ],
-                        value="Kéo so sánh: Baseline (Trái) ↔ Proposed (Phải)",
-                        label="Chế độ thanh kéo đối chiếu",
+                        value="Baseline ↔ Proposed",
+                        label="Chế độ so sánh",
                     )
                 if hasattr(gr, "ImageSlider"):
                     out_slider = gr.ImageSlider(
                         value=init_slider,
-                        label="Kéo thanh trượt qua lại để phóng đại sự khác biệt ở dải biên tiếp giáp 5 px và màu sắc",
+                        label="Kéo qua lại để soi đường biên 5 px & màu sắc",
                         type="numpy",
                         interactive=False,
                         height=360,
@@ -1156,29 +1110,29 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 else:
                     out_slider = gr.Gallery(
                         value=[init_b, init_p],
-                        label="Đối chiếu trực tiếp",
+                        label="So sánh trực tiếp",
                         columns=2,
                         height=360,
                     )
 
-        # 5. BOTTOM TABS: METRICS, EXPLAINABILITY, LIVE LOG
+        # 5. BOTTOM TABS
         with gr.Tabs():
-            with gr.TabItem("Tab 1: Bảng 6 độ đo định lượng & Tài nguyên"):
+            with gr.TabItem("Tab 1: Bảng 6 độ đo"):
                 metrics_table_html = gr.HTML(value=init_metrics)
-            with gr.TabItem("Tab 2: Giải thích cơ chế 4 Mô-đun (Explainability)"):
+            with gr.TabItem("Tab 2: Giải thích cơ chế"):
                 explain_panel_html = gr.HTML(value=init_explain)
                 iter_strip_gallery = gr.Gallery(
                     value=init_iters,
-                    label="Dải ảnh trung gian qua các vòng lặp Progressive Amodal Loop (t / 3)",
+                    label="Ảnh trung gian từng vòng (t / 3)",
                     columns=3,
-                    height=220,
+                    height=210,
                 )
-            with gr.TabItem("Tab 3: Nhật ký thực thi & Tiến trình (Live Log)"):
+            with gr.TabItem("Tab 3: Nhật ký chạy (Live Log)"):
                 live_log_box = gr.Textbox(
                     value=init_log,
-                    label="Luồng sự kiện thời gian thực (Monospace Live Stream)",
-                    lines=10,
-                    max_lines=16,
+                    label="Log thực thi",
+                    lines=9,
+                    max_lines=15,
                     interactive=False,
                     elem_classes=["log-box"],
                 )
@@ -1225,7 +1179,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
         def on_slider_mode_change(mode_str: str, vis_img: np.ndarray, base_img: np.ndarray, prop_img: np.ndarray):
             if base_img is None or prop_img is None:
                 return None
-            if "Phần nhìn thấy" in (mode_str or ""):
+            if "nhìn thấy" in (mode_str or "").lower():
                 return (vis_img, prop_img)
             return (base_img, prop_img)
 
