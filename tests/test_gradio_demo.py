@@ -9,6 +9,8 @@ import numpy as np
 
 from src.demo.gradio_app import (
     DemoRuntime,
+    _ensure_clean_runtime_and_orjson,
+    _install_orjson_fallback_shim,
     filter_catalog_entries,
     format_sample_choice,
     load_demo_catalog,
@@ -103,6 +105,37 @@ class TestGradioDemo(unittest.TestCase):
         for idx, cell in enumerate(code_cells, start=1):
             src = "".join(cell["source"])
             compile(src, f"demo_nb_cell_{idx}", "exec")
+
+    def test_poisoned_venv_gpu_orjson_is_scrubbed_and_healed(self):
+        import sys
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_site = Path(tmp) / ".venv-gpu" / "lib" / "python3.99" / "site-packages"
+            bad_orjson = bad_site / "orjson"
+            bad_orjson.mkdir(parents=True, exist_ok=True)
+            (bad_orjson / "__init__.py").write_text("from .orjson import *\n", encoding="utf-8")
+
+            sys.path.insert(0, str(bad_site))
+            sys.modules.pop("orjson", None)
+            sys.modules.pop("orjson.orjson", None)
+
+            _ensure_clean_runtime_and_orjson()
+            self.assertNotIn(str(bad_site), sys.path)
+
+            import orjson  # type: ignore
+
+            payload = {"arr": np.array([1, 2, 3]), "ok": True}
+            raw = orjson.dumps(payload, option=orjson.OPT_SERIALIZE_NUMPY)
+            self.assertIsInstance(raw, bytes)
+            parsed = orjson.loads(raw)
+            self.assertEqual(parsed["arr"], [1, 2, 3])
+
+            # Also verify pure-Python fallback shim directly
+            shim = _install_orjson_fallback_shim()
+            raw2 = shim.dumps(payload, option=shim.OPT_SERIALIZE_NUMPY | shim.OPT_INDENT_2)
+            self.assertIsInstance(raw2, bytes)
+            self.assertEqual(shim.loads(raw2)["ok"], True)
 
 
 if __name__ == "__main__":

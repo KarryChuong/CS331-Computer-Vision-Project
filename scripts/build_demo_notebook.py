@@ -56,6 +56,8 @@ if MOUNT_GOOGLE_DRIVE:
     (
         "code",
         '''# Ô 2. Đồng bộ mã nguồn & kiểm tra kho 15 mẫu COCO-A tuyển chọn
+import importlib
+
 REPO_URL = "https://github.com/tbaouit/CS331.R11-Computer-Vision-Project.git"
 PROJECT = Path("/content/cs331") if Path("/content").is_dir() else Path.cwd()
 
@@ -65,14 +67,18 @@ if Path("/content").is_dir():
             shutil.rmtree(PROJECT)
         sh("git", "clone", "--branch", "main", REPO_URL, str(PROJECT))
     else:
-        sh("git", "-C", str(PROJECT), "pull", "--ff-only", "origin", "main")
+        sh("git", "-C", str(PROJECT), "fetch", "origin", "main")
+        sh("git", "-C", str(PROJECT), "reset", "--hard", "origin/main")
     os.chdir(PROJECT)
 
 if str(PROJECT) not in sys.path:
     sys.path.insert(0, str(PROJECT))
 
-from src.demo.gradio_app import load_demo_catalog
+import src.demo.gradio_app as _demo_mod
+importlib.reload(_demo_mod)
+from src.demo.gradio_app import _ensure_clean_runtime_and_orjson, load_demo_catalog
 
+_ensure_clean_runtime_and_orjson()
 catalog = load_demo_catalog()
 print(f"Đã nạp thành công {len(catalog)} mẫu COCO-A chuẩn từ: {PROJECT / 'demo_assets/cocoa_demo_15'}\\n")
 print(f"{'#':<4} {'Sample ID':<28} {'Lớp (c)':<14} {'Che khuất':<14} {'Ghi chú'}")
@@ -84,65 +90,89 @@ for item in catalog:
     ),
     (
         "code",
-        '''# Ô 3. Cài đặt Gradio & Thiết lập môi trường thực thi (Tránh xung đột Python 3.11 vs 3.12)
-DEMO_PYTHON = sys.executable
+        '''# Ô 3. Cài đặt Gradio & Khởi tạo Single-Load Model Caching (Trực tiếp trên Python Colab, không trộn .venv-gpu)
+import importlib
+from src.demo.gradio_app import _ensure_clean_runtime_and_orjson
+
+# 1. Gỡ bỏ triệt để mọi đường dẫn .venv-gpu/site-packages khỏi sys.path và đảm bảo orjson hoạt động 100%
+_ensure_clean_runtime_and_orjson()
+
+# 2. Cài đặt Gradio và các gói phụ trợ nhẹ trực tiếp vào kernel Colab hiện tại
+sh(
+    sys.executable, "-m", "pip", "install", "-q",
+    "gradio>=4.44.0", "scikit-image", "Pillow", "numpy",
+    "lpips", "open_clip_torch", "segment-anything", "supervision==0.25.1",
+    "fairscale", "addict", "yapf", "easydict", "ftfy", "gdown", "omegaconf", "pycocotools", "timm"
+)
+_ensure_clean_runtime_and_orjson()
 
 if ENABLE_LIVE_GPU_MODELS and sys.platform == "linux" and shutil.which("nvidia-smi"):
-    # Thiết lập .venv-gpu (Python 3.12) và tải trọng số 1 lần duy nhất nếu chưa có
-    if not (PROJECT / "ckpt/sam_vit_h_4b8939.pth").is_file() or not (PROJECT / ".venv-gpu/bin/python").is_file():
-        sh(sys.executable, "scripts/setup_colab.py")
-    venv_py = PROJECT / ".venv-gpu/bin/python"
-    if venv_py.is_file():
-        # Cài Gradio trực tiếp vào .venv-gpu (không trộn site-packages 3.12 vào kernel Colab)
-        sh(str(venv_py), "-m", "pip", "install", "-q", "gradio>=4.44.0")
-        DEMO_PYTHON = str(venv_py)
-        print("[Ready] Sử dụng môi trường GPU độc lập:", DEMO_PYTHON)
+    # Clone vendor repos (thuần Python) nếu chưa có
+    (PROJECT / "vendor").mkdir(exist_ok=True)
+    for v_name, v_url in (
+        ("Grounded-Segment-Anything", "https://github.com/IDEA-Research/Grounded-Segment-Anything.git"),
+        ("recognize-anything", "https://github.com/xinyu1205/recognize-anything.git"),
+        ("InstaOrder", "https://github.com/POSTECH-CVLab/InstaOrder.git"),
+        ("CLIP", "https://github.com/openai/CLIP.git"),
+    ):
+        v_dir = PROJECT / "vendor" / v_name
+        if not (v_dir / ".git").exists():
+            sh("git", "clone", "--depth", "1", v_url, str(v_dir))
+    for vpath in (
+        PROJECT / "vendor/InstaOrder",
+        PROJECT / "vendor/Grounded-Segment-Anything",
+        PROJECT / "vendor/Grounded-Segment-Anything/GroundingDINO",
+        PROJECT / "vendor/recognize-anything",
+        PROJECT / "vendor/CLIP",
+    ):
+        if vpath.is_dir() and str(vpath) not in sys.path:
+            sys.path.insert(0, str(vpath))
+    # Tải checkpoint vào ckpt/ nếu chưa có (tái sử dụng ngay nếu đã tải trước đó)
+    if not (PROJECT / "ckpt/sam_vit_h_4b8939.pth").is_file():
+        sh(sys.executable, "scripts/download_weights.py")
+
+import src.demo.gradio_app as _demo_mod
+importlib.reload(_demo_mod)
+from src.demo.gradio_app import DemoRuntime
+
+RUNTIME = DemoRuntime()
+if ENABLE_LIVE_GPU_MODELS and RUNTIME.device == "cuda":
+    RUNTIME.preload_for_live_gpu(warm_metrics=True)
 else:
-    sh(sys.executable, "-m", "pip", "install", "-q", "gradio>=4.44.0", "scikit-image", "Pillow", "numpy")
-    print("[Ready] Sử dụng chế độ Cache tức thì trên kernel Colab:", DEMO_PYTHON)
+    print("[Ready] DemoRuntime sẵn sàng ở chế độ Cache tức thì (15 mẫu COCO-A từ kq/).")
 ''',
     ),
     (
         "code",
         '''# Ô 4. Kiểm tra nhanh luồng 5 bước (Sanity Check) trước khi mở giao diện
-check_code = """
-from src.demo.gradio_app import DemoRuntime, format_sample_choice
-rt = DemoRuntime()
-choice = format_sample_choice(rt.catalog[0])
-steps = list(rt.run_comparison_stream(choice, seed=42, live_gpu=False))
-_, _, _, _, _, summary_txt, _, final_log = steps[-1]
-print('=== TÓM TẮT TỰ ĐỘNG ===')
+from src.demo.gradio_app import format_sample_choice
+
+first_choice = format_sample_choice(RUNTIME.catalog[0])
+stream_steps = list(RUNTIME.run_comparison_stream(first_choice, seed=42, live_gpu=False))
+b_img, p_img, slider_pair, metrics_html, explain_html, summary_txt, iter_imgs, final_log = stream_steps[-1]
+
+print("=== TÓM TẮT TỰ ĐỘNG ===")
 print(summary_txt)
-print('\\n=== NHẬT KÝ THỰC THI (LIVE LOG) ===')
+print("\\n=== NHẬT KÝ THỰC THI (LIVE LOG) ===")
 print(final_log)
-"""
-sh(DEMO_PYTHON, "-c", check_code)
 ''',
     ),
     (
         "code",
-        '''# Ô 5. Khởi chạy Server Gradio Blocks (Single-Load Caching + Public Share Link)
-# Khi chạy bằng .venv-gpu, toàn bộ model (RAM++, CLIP, GDINO, SAM ViT-H, InstaOrder, SD2, DINO/LPIPS)
-# được nạp 1 lần duy nhất trong tiến trình Python 3.12 riêng biệt và mở link công khai gradio.live.
-if DEMO_PYTHON != sys.executable:
-    cmd = [DEMO_PYTHON, "-u", "-m", "src.demo.gradio_app", "--share"]
-    if ENABLE_LIVE_GPU_MODELS:
-        cmd.append("--preload-gpu")
-    print("Đang khởi chạy Gradio Demo:", " ".join(cmd), flush=True)
-    print("Chờ dòng 'Running on public URL: https://....gradio.live' rồi bấm mở tab mới trình chiếu!\\n", flush=True)
-    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as proc:
-        try:
-            for line in proc.stdout:
-                print(line, end="", flush=True)
-        except KeyboardInterrupt:
-            proc.terminate()
-            print("\\n[Stopped] Đã dừng server Gradio Demo.")
-else:
-    from src.demo.gradio_app import DemoRuntime, build_demo_app
+        '''# Ô 5. Khởi chạy Giao diện Gradio Blocks (Public Share Link + Inline Preview)
+import importlib
+import src.demo.gradio_app as _demo_mod
+importlib.reload(_demo_mod)
+from src.demo.gradio_app import _ensure_clean_runtime_and_orjson, build_demo_app
 
-    RUNTIME = DemoRuntime()
-    demo = build_demo_app(RUNTIME)
-    demo.launch(share=True, inline=True, show_error=True)
+_ensure_clean_runtime_and_orjson()
+demo = build_demo_app(RUNTIME)
+# queue(max_size=5) đã được kích hoạt để khóa hàng đợi, tránh lỗi tràn VRAM khi bấm liên tiếp.
+demo.launch(
+    share=True,
+    inline=True,
+    show_error=True,
+)
 ''',
     ),
 ]

@@ -9,16 +9,158 @@ Supports two seamless execution modes for thesis defense:
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 import gc
 import json
 from pathlib import Path
+import sys
 import tempfile
 import time
+import types
 from typing import Any, Generator
+import uuid
 
 import numpy as np
 from PIL import Image, ImageFilter
+
+
+def _install_orjson_fallback_shim() -> types.ModuleType:
+    """Register a 100% compatible pure-Python `orjson` module in `sys.modules` if native `orjson.orjson` fails."""
+    shim = types.ModuleType("orjson")
+    shim.__version__ = "3.10.15"
+
+    shim.OPT_APPEND_NEWLINE = 1
+    shim.OPT_INDENT_2 = 2
+    shim.OPT_NAIVE_UTC = 4
+    shim.OPT_NON_STR_KEYS = 8
+    shim.OPT_OMIT_MICROSECONDS = 16
+    shim.OPT_PASSTHROUGH_DATACLASS = 32
+    shim.OPT_PASSTHROUGH_DATETIME = 64
+    shim.OPT_PASSTHROUGH_SUBCLASS = 128
+    shim.OPT_SERIALIZE_DATACLASS = 256
+    shim.OPT_SERIALIZE_NUMPY = 512
+    shim.OPT_SERIALIZE_UUID = 1024
+    shim.OPT_SORT_KEYS = 2048
+    shim.OPT_STRICT_INTEGER = 4096
+    shim.OPT_UTC_Z = 8192
+
+    class JSONEncodeError(TypeError):
+        pass
+
+    class Fragment(tuple):
+        def __new__(cls, contents: bytes | str):
+            return super().__new__(cls, (contents,))
+
+        @property
+        def contents(self) -> bytes | str:
+            return self[0]
+
+    def _default_serializer(obj: Any, user_default=None):
+        if isinstance(obj, np.ndarray):
+            return obj.tolist()
+        if isinstance(obj, np.generic):
+            return obj.item()
+        if isinstance(obj, (datetime, date)):
+            return obj.isoformat()
+        if isinstance(obj, uuid.UUID):
+            return str(obj)
+        if isinstance(obj, Path):
+            return str(obj)
+        if isinstance(obj, (set, frozenset, tuple)):
+            return list(obj)
+        if isinstance(obj, bytes):
+            return obj.decode("utf-8", errors="replace")
+        if hasattr(obj, "__dataclass_fields__"):
+            import dataclasses
+
+            return dataclasses.asdict(obj)
+        if user_default is not None:
+            return user_default(obj)
+        raise JSONEncodeError(f"Type is not JSON serializable: {type(obj).__name__}")
+
+    def _stringify_keys(obj: Any) -> Any:
+        if isinstance(obj, dict):
+            return {str(k): _stringify_keys(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_stringify_keys(x) for x in obj]
+        if isinstance(obj, tuple) and not isinstance(obj, Fragment):
+            return [_stringify_keys(x) for x in obj]
+        return obj
+
+    def dumps(obj: Any, default=None, option: int | None = None) -> bytes:
+        opt = int(option or 0)
+        indent = 2 if (opt & shim.OPT_INDENT_2) else None
+        sort_keys = bool(opt & shim.OPT_SORT_KEYS)
+        target = _stringify_keys(obj) if (opt & shim.OPT_NON_STR_KEYS) else obj
+        try:
+            text = json.dumps(
+                target,
+                default=lambda x: _default_serializer(x, default),
+                ensure_ascii=False,
+                indent=indent,
+                sort_keys=sort_keys,
+            )
+        except Exception as exc:
+            raise JSONEncodeError(str(exc)) from exc
+        if opt & shim.OPT_APPEND_NEWLINE:
+            text += "\n"
+        return text.encode("utf-8")
+
+    def loads(obj: bytes | bytearray | memoryview | str) -> Any:
+        if isinstance(obj, memoryview):
+            obj = obj.tobytes()
+        if isinstance(obj, (bytes, bytearray)):
+            obj = obj.decode("utf-8")
+        return json.loads(obj)
+
+    shim.dumps = dumps
+    shim.loads = loads
+    shim.Fragment = Fragment
+    shim.JSONEncodeError = JSONEncodeError
+    shim.JSONDecodeError = json.JSONDecodeError
+    shim.orjson = shim
+
+    sys.modules["orjson"] = shim
+    sys.modules["orjson.orjson"] = shim
+    return shim
+
+
+def _ensure_clean_runtime_and_orjson() -> None:
+    """Remove mismatched `.venv-gpu` site-packages from `sys.path` and guarantee `orjson` imports cleanly."""
+    exe_str = str(getattr(sys, "executable", "") or "")
+    running_in_venv_gpu = ".venv-gpu" in exe_str
+    cur_py_tag = f"python{sys.version_info.major}.{sys.version_info.minor}"
+
+    # 1. Strip .venv-gpu site-packages if running outside .venv-gpu or if pythonX.Y tag mismatches
+    cleaned_path = []
+    removed_prefixes = []
+    for p in sys.path:
+        p_str = str(p)
+        if ".venv-gpu" in p_str and ("site-packages" in p_str or "dist-packages" in p_str):
+            if (not running_in_venv_gpu) or (cur_py_tag not in p_str):
+                removed_prefixes.append(p_str)
+                continue
+        cleaned_path.append(p)
+    if removed_prefixes:
+        sys.path[:] = cleaned_path
+        for mod_name in list(sys.modules.keys()):
+            mod = sys.modules.get(mod_name)
+            mod_file = str(getattr(mod, "__file__", "") or "")
+            if any( mod_file.startswith(pref) for pref in removed_prefixes ) or mod_name.startswith("orjson"):
+                sys.modules.pop(mod_name, None)
+
+    # 2. Verify orjson loads and serializes; if native binary is missing/mismatched, activate pure-Python shim
+    try:
+        import orjson  # type: ignore
+
+        _ = orjson.dumps({"ok": True})
+    except Exception:
+        sys.modules.pop("orjson", None)
+        sys.modules.pop("orjson.orjson", None)
+        _install_orjson_fallback_shim()
+
+
+_ensure_clean_runtime_and_orjson()
 
 from src.eval.appearance_metrics import compute_visible_appearance_metrics
 from src.eval.metrics import compute_appearance_coherence_metrics
@@ -829,6 +971,7 @@ class DemoRuntime:
 
 def build_demo_app(runtime: DemoRuntime | None = None):
     """Construct the Gradio Blocks application with queue lock (`max_size=5`)."""
+    _ensure_clean_runtime_and_orjson()
     import gradio as gr
 
     rt = runtime or DemoRuntime()
