@@ -295,31 +295,31 @@ def build_sample_info_html(entry: dict[str, Any]) -> str:
 
     return f"""
     <div class="demo-light-card" style="border:1.5px solid #94a3b8; border-radius:10px; padding:12px 14px; background:#ffffff !important; color:#0f172a !important;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-        <span style="font-size:14.5px; font-weight:800; color:#135E24 !important;">MẪU #{entry['index']:02d} • COCO-A</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px; background:#ffffff !important;">
+        <span style="font-size:14.5px; font-weight:800; color:#135E24 !important; background:transparent !important;">MẪU #{entry['index']:02d} • COCO-A</span>
         <span style="background:{badge_bg} !important; color:{badge_fg} !important; border:1px solid {badge_border}; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:700;">
           {entry['badge']}
         </span>
       </div>
-      <table style="width:100%; border-collapse:collapse; font-size:13.5px; background:#ffffff !important;">
-        <tr style="border-bottom:1px solid #e2e8f0;">
-          <td style="padding:6px 4px; color:#334155 !important; font-weight:600; width:38%;">Lớp mục tiêu (<i>c</i>)</td>
-          <td style="padding:6px 4px;"><span style="background:#135E24 !important; color:#ffffff !important; padding:2px 10px; border-radius:6px; font-weight:700;">{entry['label']}</span></td>
+      <table style="width:100%; border-collapse:collapse; font-size:13.5px; background:#ffffff !important; color:#0f172a !important;">
+        <tr style="border-bottom:1px solid #e2e8f0; background:#ffffff !important;">
+          <td style="padding:6px 4px; color:#1e293b !important; background:#ffffff !important; font-weight:700; width:38%;">Lớp mục tiêu (c)</td>
+          <td style="padding:6px 4px; background:#ffffff !important;"><span style="background:#135E24 !important; color:#ffffff !important; padding:2px 10px; border-radius:6px; font-weight:700; display:inline-block;">{entry['label']}</span></td>
         </tr>
-        <tr style="border-bottom:1px solid #e2e8f0;">
-          <td style="padding:6px 4px; color:#334155 !important; font-weight:600;">Tỷ lệ che khuất</td>
-          <td style="padding:6px 4px;">
-            <b style="font-size:14.5px; color:#0f172a !important;">{entry['hidden_pct']:.1f}%</b>
-            <span style="background:{tier_bg} !important; color:{tier_fg} !important; padding:2px 8px; border-radius:6px; font-size:12px; font-weight:700; margin-left:6px;">{tier_text}</span>
+        <tr style="border-bottom:1px solid #e2e8f0; background:#ffffff !important;">
+          <td style="padding:6px 4px; color:#1e293b !important; background:#ffffff !important; font-weight:700;">Tỷ lệ che khuất</td>
+          <td style="padding:6px 4px; background:#ffffff !important; color:#0f172a !important;">
+            <span style="font-size:14.5px; font-weight:800; color:#0f172a !important;">{entry['hidden_pct']:.1f}%</span>
+            <span style="background:{tier_bg} !important; color:{tier_fg} !important; padding:2px 8px; border-radius:6px; font-size:12px; font-weight:700; margin-left:6px; display:inline-block;">{tier_text}</span>
           </td>
         </tr>
-        <tr style="border-bottom:1px solid #e2e8f0;">
-          <td style="padding:6px 4px; color:#334155 !important; font-weight:600;">Kích thước (<i>H × W</i>)</td>
-          <td style="padding:6px 4px; font-family:monospace; font-weight:600; color:#0f172a !important;">{entry['height']} × {entry['width']} px</td>
+        <tr style="border-bottom:1px solid #e2e8f0; background:#ffffff !important;">
+          <td style="padding:6px 4px; color:#1e293b !important; background:#ffffff !important; font-weight:700;">Kích thước</td>
+          <td style="padding:6px 4px; font-family:monospace; font-weight:700; color:#0f172a !important; background:#ffffff !important;">{entry['height']} × {entry['width']} px</td>
         </tr>
-        <tr>
-          <td style="padding:6px 4px; color:#334155 !important; font-weight:600;">Mã mẫu</td>
-          <td style="padding:6px 4px; font-family:monospace; font-size:12.5px; color:#334155 !important;">{entry['sample_id']}</td>
+        <tr style="background:#ffffff !important;">
+          <td style="padding:6px 4px; color:#1e293b !important; background:#ffffff !important; font-weight:700;">Mã mẫu</td>
+          <td style="padding:6px 4px; font-family:monospace; font-size:12.5px; font-weight:600; color:#334155 !important; background:#ffffff !important;">{entry['sample_id']}</td>
         </tr>
       </table>
     </div>
@@ -400,8 +400,8 @@ def build_metrics_table_html(
         </tbody>
       </table>
       <div style="background:#f1f5f9 !important; padding:9px 14px; border-top:1px solid #cbd5e1; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13.5px; color:#0f172a !important;">
-        <div style="color:#0f172a !important;"><b>Thời gian suy luận:</b> Baseline <code style="background:#ffffff !important; color:#0f172a !important; padding:1px 6px; border-radius:4px; border:1px solid #cbd5e1;">{base_seconds:.2f}s</code> | Proposed <code style="background:#dcfce7 !important; color:#14532d !important; padding:1px 6px; border-radius:4px; font-weight:700;">{prop_seconds:.2f}s</code></div>
-        <div style="color:#0f172a !important;"><b>VRAM đỉnh:</b> Baseline <code style="background:#ffffff !important; color:#0f172a !important; padding:1px 6px; border-radius:4px; border:1px solid #cbd5e1;">{base_vram_gb:.2f} GB</code> | Proposed <code style="background:#dcfce7 !important; color:#14532d !important; padding:1px 6px; border-radius:4px; font-weight:700;">{prop_vram_gb:.2f} GB</code></div>
+        <div style="color:#0f172a !important;"><span style="font-weight:700; color:#0f172a !important;">Thời gian suy luận:</span> <span style="color:#0f172a !important;">Baseline</span> <span style="background:#ffffff !important; color:#0f172a !important; padding:1px 6px; border-radius:4px; border:1px solid #94a3b8; font-family:monospace; font-weight:700;">{base_seconds:.2f}s</span> | <span style="color:#0f172a !important;">Proposed</span> <span style="background:#dcfce7 !important; color:#14532d !important; padding:1px 6px; border-radius:4px; border:1px solid #86efac; font-family:monospace; font-weight:700;">{prop_seconds:.2f}s</span></div>
+        <div style="color:#0f172a !important;"><span style="font-weight:700; color:#0f172a !important;">VRAM đỉnh:</span> <span style="color:#0f172a !important;">Baseline</span> <span style="background:#ffffff !important; color:#0f172a !important; padding:1px 6px; border-radius:4px; border:1px solid #94a3b8; font-family:monospace; font-weight:700;">{base_vram_gb:.2f} GB</span> | <span style="color:#0f172a !important;">Proposed</span> <span style="background:#dcfce7 !important; color:#14532d !important; padding:1px 6px; border-radius:4px; border:1px solid #86efac; font-family:monospace; font-weight:700;">{prop_vram_gb:.2f} GB</span></div>
       </div>
     </div>
     """
@@ -475,57 +475,57 @@ def build_explainability_html(
 
       <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:12px;">
         <div style="border:1.5px solid #94a3b8; border-radius:8px; padding:11px 13px; background:#ffffff !important; color:#0f172a !important;">
-          <div style="font-weight:800; color:#135E24 !important; font-size:14px; margin-bottom:8px; border-bottom:1.5px solid #e2e8f0; padding-bottom:4px;">
+          <div style="font-weight:800; color:#135E24 !important; font-size:14px; margin-bottom:8px; border-bottom:1.5px solid #e2e8f0; padding-bottom:4px; background:#ffffff !important;">
             1. PROMPT ĐỘNG (MODULE 1 &amp; 3)
           </div>
-          <div style="font-size:13px; line-height:1.45; color:#0f172a !important;">
-            <div style="margin-bottom:6px;">
-              <b style="color:#334155 !important;">Baseline Prompt (tĩnh):</b>
-              <code style="display:block; background:#f1f5f9 !important; color:#0f172a !important; padding:4px 8px; border-radius:5px; border:1px solid #cbd5e1; margin-top:2px;">{base_info['prompt']}</code>
+          <div style="font-size:13px; line-height:1.45; color:#0f172a !important; background:#ffffff !important;">
+            <div style="margin-bottom:6px; color:#0f172a !important;">
+              <span style="font-weight:700; color:#1e293b !important;">Baseline Prompt (tĩnh):</span>
+              <div style="background:#f1f5f9 !important; color:#0f172a !important; padding:5px 8px; border-radius:5px; border:1px solid #cbd5e1; margin-top:2px; font-family:monospace; font-size:12.5px;">{base_info['prompt']}</div>
             </div>
-            <div style="margin-bottom:6px;">
-              <b style="color:#135E24 !important;">RAM++ ({len(kept_tags)} thẻ giữ):</b>
-              <span style="font-size:12px; color:#1e293b !important;">{', '.join(kept_tags[:12])}{'...' if len(kept_tags) > 12 else ''}</span><br/>
-              <span style="font-size:12px; color:#475569 !important;">Đã lọc nền: <b>{bg_text}</b></span>
+            <div style="margin-bottom:6px; color:#0f172a !important;">
+              <span style="font-weight:700; color:#135E24 !important;">RAM++ ({len(kept_tags)} thẻ giữ):</span>
+              <span style="font-size:12.5px; color:#0f172a !important;">{', '.join(kept_tags[:12])}{'...' if len(kept_tags) > 12 else ''}</span><br/>
+              <span style="font-size:12px; color:#334155 !important;">Đã lọc nền: <span style="font-weight:700; color:#0f172a !important;">{bg_text}</span></span>
             </div>
-            <div style="margin-bottom:6px;">
-              <b style="color:#135E24 !important;">Positive Prompt động</b>
-              <span style="background:#dcfce7 !important; color:#14532d !important; padding:1px 7px; border-radius:5px; font-family:monospace; font-weight:700; margin-left:4px;">d_ctx="{d_ctx}"</span>
-              <code style="display:block; background:#f0fdf4 !important; color:#14532d !important; padding:4px 8px; border-radius:5px; border:1px solid #86efac; margin-top:3px; font-weight:600;">{prop_info['prompt']}</code>
+            <div style="margin-bottom:6px; color:#0f172a !important;">
+              <span style="font-weight:700; color:#135E24 !important;">Positive Prompt động</span>
+              <span style="background:#dcfce7 !important; color:#14532d !important; padding:1px 7px; border-radius:5px; font-family:monospace; font-weight:700; margin-left:4px; border:1px solid #86efac;">d_ctx="{d_ctx}"</span>
+              <div style="background:#f0fdf4 !important; color:#14532d !important; padding:5px 8px; border-radius:5px; border:1px solid #86efac; margin-top:3px; font-family:monospace; font-size:12.5px; font-weight:700;">{prop_info['prompt']}</div>
             </div>
-            <div>
-              <b style="color:#991b1b !important;">Vật cản N_occ &amp; Negative Prompt động:</b> {occ_badges}
-              <code style="display:block; background:#fef2f2 !important; color:#7f1d1d !important; padding:4px 8px; border-radius:5px; border:1px solid #fca5a5; margin-top:3px; font-size:12px;">{prop_info['negative_prompt']}</code>
+            <div style="color:#0f172a !important;">
+              <span style="font-weight:700; color:#991b1b !important;">Vật cản N_occ &amp; Negative Prompt động:</span> {occ_badges}
+              <div style="background:#fef2f2 !important; color:#7f1d1d !important; padding:5px 8px; border-radius:5px; border:1px solid #fca5a5; margin-top:3px; font-family:monospace; font-size:12px;">{prop_info['negative_prompt']}</div>
             </div>
           </div>
         </div>
 
         <div style="border:1.5px solid #94a3b8; border-radius:8px; padding:11px 13px; background:#ffffff !important; color:#0f172a !important;">
-          <div style="font-weight:800; color:#135E24 !important; font-size:14px; margin-bottom:8px; border-bottom:1.5px solid #e2e8f0; padding-bottom:4px;">
+          <div style="font-weight:800; color:#135E24 !important; font-size:14px; margin-bottom:8px; border-bottom:1.5px solid #e2e8f0; padding-bottom:4px; background:#ffffff !important;">
             2. KHỞI TẠO MÀU &amp; VÒNG LẶP (MODULE 4)
           </div>
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:10px;">
             <div style="border:1px solid #94a3b8; border-radius:6px; padding:8px; display:flex; align-items:center; gap:9px; background:#f8fafc !important;">
               <div style="width:34px; height:34px; border-radius:6px; background:#7f7f7f !important; border:1px solid #334155; flex-shrink:0;"></div>
               <div style="font-size:12px; color:#0f172a !important;">
-                <b style="color:#0f172a !important;">Baseline</b><br/>
-                <code style="background:#e2e8f0 !important; color:#0f172a !important; padding:0 4px; border-radius:3px;">(127,127,127)</code><br/>
-                <span style="color:#475569 !important; font-family:monospace;">#7f7f7f</span>
+                <span style="font-weight:700; color:#0f172a !important;">Baseline</span><br/>
+                <span style="background:#e2e8f0 !important; color:#0f172a !important; padding:0 4px; border-radius:3px; font-family:monospace; font-weight:700;">(127,127,127)</span><br/>
+                <span style="color:#334155 !important; font-family:monospace; font-weight:600;">#7f7f7f</span>
               </div>
             </div>
             <div style="border:1.5px solid #135E24; border-radius:6px; padding:8px; display:flex; align-items:center; gap:9px; background:#f0fdf4 !important;">
               <div style="width:34px; height:34px; border-radius:6px; background:{med_hex} !important; border:1px solid #0f172a; flex-shrink:0;"></div>
               <div style="font-size:12px; color:#0f172a !important;">
-                <b style="color:#135E24 !important;">Proposed</b><br/>
-                <code style="background:#dcfce7 !important; color:#14532d !important; padding:0 4px; border-radius:3px;">({med_rgb[0]},{med_rgb[1]},{med_rgb[2]})</code><br/>
+                <span style="font-weight:700; color:#135E24 !important;">Proposed</span><br/>
+                <span style="background:#dcfce7 !important; color:#14532d !important; padding:0 4px; border-radius:3px; font-family:monospace; font-weight:700;">({med_rgb[0]},{med_rgb[1]},{med_rgb[2]})</span><br/>
                 <span style="color:#14532d !important; font-family:monospace; font-weight:700;">{med_hex}</span>
               </div>
             </div>
           </div>
-          <div style="background:#f8fafc !important; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; font-size:12.8px; color:#0f172a !important; line-height:1.45;">
-            <div><b>Vòng lặp:</b> <b style="color:#135E24 !important;">{n_iters} / {max_iter}</b></div>
-            <div style="margin-top:3px;"><b>Dừng:</b> {stop_reason}</div>
-            <div style="margin-top:3px;"><b>Ghép biên:</b> Full-Res Alpha Blending ({entry['height']}×{entry['width']}, 5 px)</div>
+          <div style="background:#f8fafc !important; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; font-size:12.8px; color:#0f172a !important; line-height:1.5;">
+            <div style="color:#0f172a !important;"><span style="font-weight:700; color:#0f172a !important;">Vòng lặp:</span> <span style="font-weight:800; color:#135E24 !important;">{n_iters} / {max_iter}</span></div>
+            <div style="margin-top:3px; color:#0f172a !important;"><span style="font-weight:700; color:#0f172a !important;">Dừng:</span> <span style="color:#0f172a !important;">{stop_reason}</span></div>
+            <div style="margin-top:3px; color:#0f172a !important;"><span style="font-weight:700; color:#0f172a !important;">Ghép biên:</span> <span style="color:#0f172a !important;">Full-Res Alpha Blending ({entry['height']}×{entry['width']}, 5 px)</span></div>
           </div>
         </div>
       </div>
@@ -941,6 +941,45 @@ def build_demo_app(runtime: DemoRuntime | None = None):
     ]
 
     css = """
+    :root, body, .dark, .gradio-container, .dark .gradio-container {
+      --body-background-fill: #f8fafc !important;
+      --body-text-color: #0f172a !important;
+      --body-text-color-subdued: #334155 !important;
+      --background-fill-primary: #ffffff !important;
+      --background-fill-secondary: #f1f5f9 !important;
+      --block-background-fill: #ffffff !important;
+      --block-border-color: #cbd5e1 !important;
+      --block-label-background-fill: #135E24 !important;
+      --block-label-text-color: #ffffff !important;
+      --block-title-text-color: #0f172a !important;
+      --panel-background-fill: #ffffff !important;
+      --input-background-fill: #ffffff !important;
+      --input-border-color: #94a3b8 !important;
+      --input-text-color: #0f172a !important;
+      --checkbox-background-color: #ffffff !important;
+      --checkbox-background-color-selected: #135E24 !important;
+      --checkbox-border-color: #64748b !important;
+      --checkbox-label-background-fill: #f1f5f9 !important;
+      --checkbox-label-background-fill-hover: #e2e8f0 !important;
+      --checkbox-label-background-fill-selected: #135E24 !important;
+      --checkbox-label-text-color: #0f172a !important;
+      --checkbox-label-text-color-selected: #ffffff !important;
+      --button-primary-background-fill: #135E24 !important;
+      --button-primary-background-fill-hover: #0f4c1d !important;
+      --button-primary-text-color: #ffffff !important;
+      --table-even-background-fill: #f8fafc !important;
+      --table-odd-background-fill: #ffffff !important;
+      --neutral-50: #f8fafc !important;
+      --neutral-100: #f1f5f9 !important;
+      --neutral-200: #e2e8f0 !important;
+      --neutral-300: #cbd5e1 !important;
+      --neutral-700: #334155 !important;
+      --neutral-800: #1e293b !important;
+      --neutral-900: #0f172a !important;
+      background-color: #f8fafc !important;
+      color: #0f172a !important;
+      color-scheme: light !important;
+    }
     .uit-header {
       background: linear-gradient(135deg, #135E24 0%, #0f4c1d 100%) !important;
       color: #ffffff !important;
@@ -948,7 +987,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
       border-radius: 10px;
       margin-bottom: 8px;
     }
-    .uit-header h1, .uit-header p, .uit-header div {
+    .uit-header h1, .uit-header p, .uit-header div, .uit-header span {
       color: #ffffff !important;
     }
     .uit-header h1 {
@@ -961,8 +1000,51 @@ def build_demo_app(runtime: DemoRuntime | None = None):
       font-size: 13px;
       color: #e2e8f0 !important;
     }
-    .demo-light-card, .demo-light-card div, .demo-light-card td, .demo-light-card th, .demo-light-card span, .demo-light-card b {
-      font-family: system-ui, -apple-system, sans-serif;
+    /* High-contrast rules for all native Gradio labels, inputs, tabs, radios, and markdown */
+    .gradio-container h3, .gradio-container .prose h3, .gradio-container .markdown h3 {
+      color: #135E24 !important;
+      font-weight: 800 !important;
+      margin: 6px 0 !important;
+    }
+    .gradio-container [data-testid="block-info"],
+    .gradio-container label > span[data-testid="block-info"] {
+      background-color: #135E24 !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      border-radius: 5px !important;
+      padding: 2px 8px !important;
+    }
+    .gradio-container input,
+    .gradio-container select,
+    .gradio-container textarea:not(.log-box textarea),
+    .gradio-container ul.options li {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    .gradio-container ul.options li:hover,
+    .gradio-container ul.options li.selected {
+      background-color: #dcfce7 !important;
+      color: #14532d !important;
+      font-weight: 700 !important;
+    }
+    .gradio-container .tab-nav button,
+    .gradio-container [role="tab"] {
+      color: #1e293b !important;
+      background-color: #e2e8f0 !important;
+      font-weight: 700 !important;
+      border-radius: 6px 6px 0 0 !important;
+      margin-right: 4px !important;
+    }
+    .gradio-container .tab-nav button.selected,
+    .gradio-container [role="tab"][aria-selected="true"] {
+      background-color: #135E24 !important;
+      color: #ffffff !important;
+    }
+    .gradio-container label.selected,
+    .gradio-container label.selected span {
+      background-color: #135E24 !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
     }
     .log-box textarea {
       font-family: 'JetBrains Mono', 'Consolas', monospace !important;
@@ -973,10 +1055,24 @@ def build_demo_app(runtime: DemoRuntime | None = None):
     }
     """
 
-    with gr.Blocks(title="Open-World Amodal Completion — Demo", css=css) as demo:
-        # 1. HEADER
+    force_light_js = """
+    () => {
+      document.documentElement.classList.remove('dark');
+      document.body.classList.remove('dark');
+      document.documentElement.style.colorScheme = 'light';
+    }
+    """
+
+    try:
+        demo_ctx = gr.Blocks(title="Open-World Amodal Completion — Demo", css=css, js=force_light_js)
+    except TypeError:
+        demo_ctx = gr.Blocks(title="Open-World Amodal Completion — Demo", css=css)
+
+    with demo_ctx as demo:
+        # 1. HEADER + Embedded <style> so CSS always applies in both Gradio 4.x and 5.x
         gr.HTML(
             f"""
+            <style>{css}</style>
             <div class="uit-header">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                 <div>

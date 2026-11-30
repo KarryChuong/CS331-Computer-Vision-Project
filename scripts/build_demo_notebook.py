@@ -160,12 +160,14 @@ print(final_log)
     (
         "code",
         '''# Ô 5. Khởi chạy Giao diện Gradio Blocks (Public Share Link + Inline Preview)
-import importlib
-import src.demo.gradio_app as _demo_mod
-importlib.reload(_demo_mod)
-from src.demo.gradio_app import _ensure_clean_runtime_and_orjson, build_demo_app
+for _k in list(sys.modules):
+    if _k.startswith("src.demo"):
+        sys.modules.pop(_k, None)
+from src.demo.gradio_app import _ensure_clean_runtime_and_orjson, DemoRuntime, build_demo_app
 
 _ensure_clean_runtime_and_orjson()
+if "RUNTIME" not in globals() or RUNTIME is None:
+    RUNTIME = DemoRuntime()
 demo = build_demo_app(RUNTIME)
 # queue(max_size=5) đã được kích hoạt để khóa hàng đợi, tránh lỗi tràn VRAM khi bấm liên tiếp.
 demo.launch(
