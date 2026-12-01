@@ -125,18 +125,43 @@ def ensure_openworld_vendor_paths() -> None:
 
 def _patch_transformers_legacy_compat() -> None:
     """Restore helpers removed in transformers 5.x that `RAM++` and `GroundingDINO` import from `modeling_utils`."""
+    import argparse
+
     try:
-        import transformers.modeling_utils as mu
-        import transformers.pytorch_utils as pu
-    except Exception:
-        return
-    for attr in ("apply_chunking_to_forward", "find_pruneable_heads_and_indices", "prune_linear_layer"):
-        if not hasattr(mu, attr) and hasattr(pu, attr):
-            setattr(mu, attr, getattr(pu, attr))
-    if not hasattr(mu, "apply_chunking_to_forward"):
         import torch
 
+        if hasattr(torch, "serialization") and hasattr(torch.serialization, "add_safe_globals"):
+            torch.serialization.add_safe_globals([argparse.Namespace])
+        if not getattr(torch.load, "_amodal_legacy_patched", False):
+            _orig_torch_load = torch.load
+
+            def _compat_torch_load(*args, **kwargs):
+                kwargs.setdefault("weights_only", False)
+                return _orig_torch_load(*args, **kwargs)
+
+            _compat_torch_load._amodal_legacy_patched = True  # type: ignore[attr-defined]
+            torch.load = _compat_torch_load
+    except Exception:
+        pass
+
+    try:
+        import transformers.modeling_utils as mu
+    except Exception:
+        return
+
+    try:
+        import transformers.pytorch_utils as pu
+    except Exception:
+        pu = None
+
+    for attr in ("apply_chunking_to_forward", "find_pruneable_heads_and_indices", "prune_linear_layer"):
+        if not hasattr(mu, attr) and pu is not None and hasattr(pu, attr):
+            setattr(mu, attr, getattr(pu, attr))
+
+    if not hasattr(mu, "apply_chunking_to_forward"):
         def _apply_chunking_to_forward(forward_fn, chunk_size: int, chunk_dim: int, *input_tensors):
+            import torch
+
             if chunk_size > 0:
                 num_chunks = input_tensors[0].shape[chunk_dim] // chunk_size
                 input_tensors_chunks = tuple(t.chunk(num_chunks, dim=chunk_dim) for t in input_tensors)
@@ -145,6 +170,101 @@ def _patch_transformers_legacy_compat() -> None:
             return forward_fn(*input_tensors)
 
         setattr(mu, "apply_chunking_to_forward", _apply_chunking_to_forward)
+
+    if not hasattr(mu, "find_pruneable_heads_and_indices"):
+        def _find_pruneable_heads_and_indices(
+            heads: list[int], n_heads: int, head_size: int, already_pruned_heads: set[int]
+        ):
+            import torch
+
+            mask = torch.ones(n_heads, head_size)
+            heads_set = set(heads) - already_pruned_heads
+            for head in heads_set:
+                head_adj = head - sum(1 if h < head else 0 for h in already_pruned_heads)
+                mask[head_adj] = 0
+            mask = mask.view(-1).contiguous().eq(1)
+            index = torch.arange(len(mask))[mask].long()
+            return heads_set, index
+
+        setattr(mu, "find_pruneable_heads_and_indices", _find_pruneable_heads_and_indices)
+
+    if not hasattr(mu, "prune_linear_layer"):
+        def _prune_linear_layer(layer, index, dim: int = 0):
+            from torch import nn
+
+            index = index.to(layer.weight.device)
+            w = layer.weight.index_select(dim, index).clone().detach()
+            b = None
+            if layer.bias is not None:
+                if dim == 1:
+                    b = layer.bias.clone().detach()
+                else:
+                    b = layer.bias[index].clone().detach()
+            new_size = list(layer.weight.size())
+            new_size[dim] = len(index)
+            new_layer = nn.Linear(new_size[1], new_size[0], bias=layer.bias is not None).to(layer.weight.device)
+            new_layer.weight.requires_grad = False
+            new_layer.weight.copy_(w.contiguous())
+            new_layer.weight.requires_grad = True
+            if layer.bias is not None and b is not None:
+                new_layer.bias.requires_grad = False
+                new_layer.bias.copy_(b.contiguous())
+                new_layer.bias.requires_grad = True
+            return new_layer
+
+        setattr(mu, "prune_linear_layer", _prune_linear_layer)
+
+    pretrained_cls = getattr(mu, "PreTrainedModel", None)
+    if pretrained_cls is not None:
+        if not hasattr(pretrained_cls, "get_head_mask"):
+            def _get_head_mask(self, head_mask, num_hidden_layers: int, is_attention_chunked: bool = False):
+                if head_mask is not None:
+                    if head_mask.dim() == 1:
+                        head_mask = head_mask.unsqueeze(0).unsqueeze(0).unsqueeze(-1).unsqueeze(-1)
+                        head_mask = head_mask.expand(num_hidden_layers, -1, -1, -1, -1)
+                    elif head_mask.dim() == 2:
+                        head_mask = head_mask.unsqueeze(1).unsqueeze(-1).unsqueeze(-1)
+                    if is_attention_chunked is True:
+                        head_mask = head_mask.unsqueeze(-1)
+                else:
+                    head_mask = [None] * num_hidden_layers
+                return head_mask
+
+            setattr(pretrained_cls, "get_head_mask", _get_head_mask)
+
+        if not hasattr(pretrained_cls, "get_extended_attention_mask"):
+            def _get_extended_attention_mask(self, attention_mask, input_shape, device=None, dtype=None):
+                import torch
+
+                if dtype is None:
+                    dtype = getattr(self, "dtype", torch.float32)
+                if attention_mask.dim() == 3:
+                    extended = attention_mask[:, None, :, :]
+                elif attention_mask.dim() == 2:
+                    extended = attention_mask[:, None, None, :]
+                else:
+                    raise ValueError(f"Wrong shape for attention_mask ({attention_mask.shape})")
+                extended = extended.to(dtype=dtype)
+                extended = (1.0 - extended) * torch.finfo(dtype).min
+                return extended
+
+            setattr(pretrained_cls, "get_extended_attention_mask", _get_extended_attention_mask)
+
+        if not hasattr(pretrained_cls, "invert_attention_mask"):
+            def _invert_attention_mask(self, encoder_attention_mask):
+                import torch
+
+                dtype = getattr(self, "dtype", torch.float32)
+                if encoder_attention_mask.dim() == 3:
+                    inverted = encoder_attention_mask[:, None, :, :]
+                elif encoder_attention_mask.dim() == 2:
+                    inverted = encoder_attention_mask[:, None, None, :]
+                else:
+                    raise ValueError(f"Wrong shape for encoder_attention_mask ({encoder_attention_mask.shape})")
+                inverted = inverted.to(dtype=dtype)
+                return (1.0 - inverted) * torch.finfo(dtype).min
+
+            setattr(pretrained_cls, "invert_attention_mask", _invert_attention_mask)
 
 
 def _patch_groundingdino_deform_attn() -> None:
@@ -385,7 +505,7 @@ class GroundingDINOModel:
         args.device = device
         model = build_model(args)
         _patch_groundingdino_deform_attn()
-        checkpoint = torch.load(str(resolved_ckpt), map_location="cpu")
+        checkpoint = torch.load(str(resolved_ckpt), map_location="cpu", weights_only=False)
         model.load_state_dict(clean_state_dict(checkpoint["model"]), strict=False)
         self.model = model.eval().to(device)
 

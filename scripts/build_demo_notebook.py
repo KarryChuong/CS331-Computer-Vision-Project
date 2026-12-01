@@ -131,6 +131,8 @@ if ENABLE_LIVE_GPU_MODELS and sys.platform == "linux" and shutil.which("nvidia-s
     if not (PROJECT / "ckpt/sam_vit_h_4b8939.pth").is_file():
         sh(sys.executable, "scripts/download_weights.py")
 
+import src.models.openworld_models as _ow_mod
+importlib.reload(_ow_mod)
 import src.demo.gradio_app as _demo_mod
 importlib.reload(_demo_mod)
 from src.demo.gradio_app import DemoRuntime

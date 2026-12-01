@@ -138,6 +138,43 @@ class TestGradioDemo(unittest.TestCase):
             self.assertIsInstance(raw2, bytes)
             self.assertEqual(shim.loads(raw2)["ok"], True)
 
+    def test_transformers_5_legacy_compat_shim_restores_pruning_helpers(self):
+        import sys
+        import types
+        from src.models.openworld_models import _patch_transformers_legacy_compat
+
+        fake_tf = types.ModuleType("transformers")
+        fake_mu = types.ModuleType("transformers.modeling_utils")
+
+        class FakePreTrainedModel:
+            pass
+
+        fake_mu.PreTrainedModel = FakePreTrainedModel
+        saved_tf = sys.modules.get("transformers")
+        saved_mu = sys.modules.get("transformers.modeling_utils")
+        saved_pu = sys.modules.pop("transformers.pytorch_utils", None)
+        try:
+            sys.modules["transformers"] = fake_tf
+            sys.modules["transformers.modeling_utils"] = fake_mu
+            _patch_transformers_legacy_compat()
+            self.assertTrue(hasattr(fake_mu, "apply_chunking_to_forward"))
+            self.assertTrue(hasattr(fake_mu, "find_pruneable_heads_and_indices"))
+            self.assertTrue(hasattr(fake_mu, "prune_linear_layer"))
+            self.assertTrue(hasattr(FakePreTrainedModel, "get_head_mask"))
+            self.assertTrue(hasattr(FakePreTrainedModel, "get_extended_attention_mask"))
+            self.assertTrue(hasattr(FakePreTrainedModel, "invert_attention_mask"))
+        finally:
+            if saved_tf is not None:
+                sys.modules["transformers"] = saved_tf
+            else:
+                sys.modules.pop("transformers", None)
+            if saved_mu is not None:
+                sys.modules["transformers.modeling_utils"] = saved_mu
+            else:
+                sys.modules.pop("transformers.modeling_utils", None)
+            if saved_pu is not None:
+                sys.modules["transformers.pytorch_utils"] = saved_pu
+
 
 if __name__ == "__main__":
     unittest.main()
