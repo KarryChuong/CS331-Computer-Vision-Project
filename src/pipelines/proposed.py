@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import time
-from typing import Optional
+from typing import Callable, Optional
 
 import numpy as np
 from PIL import Image
@@ -161,8 +161,16 @@ class Proposed:
         text_query: str = "",
         job_dir: Optional[Path] = None,
         occluded_mask: Optional[np.ndarray] = None,
+        stage_callback: Optional[Callable[[str, dict], None]] = None,
     ) -> dict:
         t0 = time.perf_counter()
+
+        def _notify(stage_key: str, info: Optional[dict] = None) -> None:
+            if stage_callback is not None:
+                try:
+                    stage_callback(stage_key, info or {})
+                except Exception:
+                    pass
         if image.dtype != np.uint8 or image.ndim != 3 or image.shape[2] != 3:
             raise ValueError("Proposed requires RGB uint8 image")
         h, w = image.shape[:2]
@@ -253,10 +261,19 @@ class Proposed:
         occ_gt = (np.asarray(occluded_mask, dtype=bool) & ~vis) if occluded_mask is not None else None
 
         # 1. RAM++ scene tagging & CLIP ViT-B/32 prompt selection on the given visible_mask
+        _notify("module_1_start", {"label": text_query})
         classes, inpaint_prompt, masked_image_np, context_descriptor = self._select_prompt_with_ram_and_clip(
             img_pil, image, vis, text_query=text_query
         )
         classes = remove_duplicates(list(classes) + [inpaint_prompt])
+        _notify(
+            "module_1_done",
+            {
+                "ram_tags": list(classes),
+                "inpaint_prompt": inpaint_prompt,
+                "context_descriptor": context_descriptor,
+            },
+        )
         if job:
             Image.fromarray(masked_image_np).save(job / "masked_image.png")
             (job / "prompt.txt").write_text(inpaint_prompt, encoding="utf-8")
@@ -276,9 +293,11 @@ class Proposed:
         )
 
         # 2. GroundingDINO + cached SAM ViT-H instance segmentation + background contour extraction
+        _notify("module_2_start", {"num_classes": len(classes)})
         masks, class_names, pred_scores, mask_id = self._segment_scene_and_attach_query_mask(
             img_pil, image, vis, classes, inpaint_prompt
         )
+        _notify("module_2_done", {"num_masks": int(len(masks))})
 
         # 3 & 4. InstaOrder occlusion ordering + SD2 Inpainting progressive loop (max_iter = 3)
         max_iter = int(self.config.get("max_iter", 3))
@@ -294,6 +313,10 @@ class Proposed:
 
         # Fixed loop boundary: runs at most `max_iter` iterations (iter_id = 0, 1, ..., max_iter - 1)
         while query_obj.run_iter and query_obj.iter_id < max_iter:
+            _notify(
+                "module_3_4_iter_start",
+                {"iter": int(query_obj.iter_id) + 1, "max_iter": max_iter},
+            )
             query_obj = run_progressive_iteration(
                 models=self.models,
                 query_obj=query_obj,
@@ -303,7 +326,18 @@ class Proposed:
                 fallback_occluded_mask=occ_gt,
                 mask_class_names=class_names,
             )
+            _notify(
+                "module_3_4_iter_done",
+                {
+                    "iter": int(query_obj.iter_id),
+                    "max_iter": max_iter,
+                    "occluder_classes": list(query_obj.occluder_classes),
+                    "median_rgb": list(query_obj.median_rgb),
+                    "run_iter": bool(query_obj.run_iter),
+                },
+            )
 
+        _notify("post_blend_start", {"iterations_run": int(query_obj.iter_id), "max_iter": max_iter})
         # 5. Post-process RGBA with smooth edge alpha blending and project back to original HxW frame
         size_mult = int(self.config.get("canvas_multiplier", 6))
         row_slice, col_slice = canvas_center_slice((h, w), size_multiplier=size_mult)

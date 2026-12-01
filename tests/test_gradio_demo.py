@@ -11,6 +11,8 @@ from src.demo.gradio_app import (
     DemoRuntime,
     _ensure_clean_runtime_and_orjson,
     _install_orjson_fallback_shim,
+    build_baseline_pipeline_html,
+    build_proposed_pipeline_html,
     filter_catalog_entries,
     format_sample_choice,
     load_demo_catalog,
@@ -103,6 +105,42 @@ class TestGradioDemo(unittest.TestCase):
         fallback_steps = list(rt.run_comparison_stream(choice, seed=42))
         self.assertEqual(len(fallback_steps), 6)
         self.assertIn("[Fallback]", fallback_steps[-1][-1])
+
+    def test_baseline_and_proposed_pipelines_are_strictly_decoupled(self):
+        rt = DemoRuntime()
+        entry = rt.catalog[0]
+        choice = format_sample_choice(entry)
+
+        base_html = build_baseline_pipeline_html(entry["label"], active_step=1, done=False)
+        prop_html = build_proposed_pipeline_html(active_step=1, done=False)
+
+        # Baseline card must ONLY show Baseline components and NEVER mention Proposed's 4 modules
+        for forbidden in ("RAM++", "CLIP", "GroundingDINO", "GDINO", "SAM", "InstaOrder", "Alpha Blending", "Module 1"):
+            self.assertNotIn(forbidden, base_html)
+        for expected_base in ("B1", "B2", "B3", "RGB(127, 127, 127)", "SD2 Direct"):
+            self.assertIn(expected_base, base_html)
+
+        # Proposed card must show all 4 Open-World modules
+        for expected_prop in ("M1", "M2", "M3", "M4", "RAM++", "CLIP", "GroundingDINO", "SAM", "InstaOrder", "Alpha Blending"):
+            self.assertIn(expected_prop, prop_html)
+
+        # Progress descriptions in run_baseline_stream vs run_proposed_stream must never cross-contaminate
+        base_descs: list[str] = []
+        prop_descs: list[str] = []
+        b_steps = list(
+            rt.run_baseline_stream(choice, seed=42, live_gpu=False, progress=lambda f, desc="": base_descs.append(desc))
+        )
+        self.assertTrue(b_steps[-1][2]["done"])
+        self.assertTrue(all(d.startswith("[Baseline") for d in base_descs))
+        for d in base_descs:
+            for forbidden in ("Module 1", "RAM++", "CLIP", "GDINO", "SAM", "InstaOrder"):
+                self.assertNotIn(forbidden, d)
+
+        p_steps = list(
+            rt.run_proposed_stream(choice, seed=42, live_gpu=False, progress=lambda f, desc="": prop_descs.append(desc))
+        )
+        self.assertTrue(p_steps[-1][3]["done"])
+        self.assertTrue(all(d.startswith("[Proposed") for d in prop_descs))
 
     def test_demo_colab_notebook_is_valid_and_compiles(self):
         nb_path = ROOT / "notebooks" / "Amodal_Demo_Gradio_Colab.ipynb"

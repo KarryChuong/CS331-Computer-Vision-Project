@@ -13,8 +13,10 @@ from datetime import date, datetime
 import gc
 import json
 from pathlib import Path
+import queue
 import sys
 import tempfile
+import threading
 import time
 import types
 from typing import Any, Generator
@@ -441,13 +443,113 @@ def build_auto_summary_text(
     return f"Proposed ({entry['label']}): " + "; ".join(highlights) + "." if highlights else f"Proposed ({entry['label']}): ổn định hơn Baseline."
 
 
+def _render_step_row(code: str, title: str, desc: str, state: str) -> str:
+    """Render a single monochrome pipeline component row (`pending` | `active` | `done`)."""
+    if state == "done":
+        badge_bg, badge_fg, icon = "#09090b", "#ffffff", "✓"
+        row_bg, border_col, text_col = "#fafafa", "#d4d4d8", "#09090b"
+    elif state == "active":
+        badge_bg, badge_fg, icon = "#09090b", "#ffffff", "▶"
+        row_bg, border_col, text_col = "#f4f4f5", "#09090b", "#09090b"
+    else:
+        badge_bg, badge_fg, icon = "#e4e4e7", "#52525b", "○"
+        row_bg, border_col, text_col = "#ffffff", "#e4e4e7", "#52525b"
+
+    weight = "800" if state == "active" else "700"
+    return f"""
+    <div style="display:flex; align-items:flex-start; gap:8px; padding:6px 9px; border:1px solid {border_col}; border-radius:6px; background:{row_bg} !important;">
+      <span style="background:{badge_bg} !important; color:{badge_fg} !important; padding:1px 7px; border-radius:4px; font-family:monospace; font-size:11.5px; font-weight:800; flex-shrink:0; margin-top:1px;">{icon} {code}</span>
+      <div style="font-size:12.5px; line-height:1.4; color:{text_col} !important;">
+        <span style="font-weight:{weight}; color:{text_col} !important;">{title}:</span>
+        <span style="color:{text_col} !important;"> {desc}</span>
+      </div>
+    </div>
+    """
+
+
+def build_baseline_pipeline_html(
+    label: str,
+    active_step: int = 0,
+    done: bool = False,
+    seconds: float | None = None,
+    status_note: str = "",
+) -> str:
+    """Render ONLY Baseline's own 3-step pipeline card (never shows RAM++/CLIP/GDINO/SAM/InstaOrder)."""
+    steps = [
+        ("B1", "Tiền xử lý tĩnh", "Mặt nạ M_vis, M_occ + Điền xám cố định RGB(127, 127, 127)"),
+        ("B2", "Prompt tĩnh", f'Chỉ ghép tên lớp "{label}" (không phân tích ngữ cảnh / vật cản)'),
+        ("B3", "SD2 Direct (1 lượt)", "Inpainting 1 vòng duy nhất (512×512, 50 bước) + Ghép trực tiếp"),
+    ]
+    if done:
+        header_pill = f"✓ Hoàn tất ({seconds:.2f}s)" if seconds is not None else "✓ Hoàn tất"
+    elif active_step > 0:
+        header_pill = status_note or f"▶ Đang chạy bước B{active_step}/3..."
+    else:
+        header_pill = status_note or "Chờ chạy"
+
+    rows = []
+    for idx, (code, title, desc) in enumerate(steps, start=1):
+        st = "done" if (done or idx < active_step) else ("active" if idx == active_step else "pending")
+        rows.append(_render_step_row(code, title, desc, st))
+
+    return f"""
+    <div class="demo-mono-card" style="border:1.5px solid #09090b; border-radius:8px; overflow:hidden; background:#ffffff !important; margin-top:6px;">
+      <div style="background:#18181b !important; padding:7px 12px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+        <span style="font-size:12.5px; font-weight:800; color:#ffffff !important; letter-spacing:0.2px;">PIPELINE BASELINE (SD2 DIRECT)</span>
+        <span style="background:#ffffff !important; color:#09090b !important; padding:1px 9px; border-radius:999px; font-size:11.5px; font-weight:800;">{header_pill}</span>
+      </div>
+      <div style="padding:8px; display:flex; flex-direction:column; gap:5px; background:#ffffff !important;">
+        {''.join(rows)}
+      </div>
+    </div>
+    """
+
+
+def build_proposed_pipeline_html(
+    active_step: int = 0,
+    done: bool = False,
+    seconds: float | None = None,
+    status_note: str = "",
+) -> str:
+    """Render ONLY Proposed's 4-module Open-World pipeline card."""
+    steps = [
+        ("M1", "Module 1 (Ngữ cảnh mở)", "RAM++ (Swin-L) nhận diện cảnh + CLIP (ViT-B/32) chọn d_ctx"),
+        ("M2", "Module 2 (Phân đoạn cảnh)", "GroundingDINO + SAM (ViT-H) tách mặt nạ thực thể lân cận"),
+        ("M3", "Module 3 (Thứ tự che khuất)", "InstaOrder tìm vật cản N_occ + Điền màu trung vị RGB từ M_vis"),
+        ("M4", "Module 4 (Tái tạo lặp & Biên)", "SD2 Inpainting lặp (t ≤ 3 vòng) + Alpha Blending biên 5 px"),
+    ]
+    if done:
+        header_pill = f"✓ Hoàn tất ({seconds:.2f}s)" if seconds is not None else "✓ Hoàn tất"
+    elif active_step > 0:
+        header_pill = status_note or f"▶ Đang chạy Module {active_step}/4..."
+    else:
+        header_pill = status_note or "Chờ chạy"
+
+    rows = []
+    for idx, (code, title, desc) in enumerate(steps, start=1):
+        st = "done" if (done or idx < active_step) else ("active" if idx == active_step else "pending")
+        rows.append(_render_step_row(code, title, desc, st))
+
+    return f"""
+    <div class="demo-mono-card" style="border:1.5px solid #09090b; border-radius:8px; overflow:hidden; background:#ffffff !important; margin-top:6px;">
+      <div style="background:#09090b !important; padding:7px 12px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+        <span style="font-size:12.5px; font-weight:800; color:#ffffff !important; letter-spacing:0.2px;">PIPELINE ĐỀ XUẤT (PROPOSED — 4 MODULE)</span>
+        <span style="background:#ffffff !important; color:#09090b !important; padding:1px 9px; border-radius:999px; font-size:11.5px; font-weight:800;">{header_pill}</span>
+      </div>
+      <div style="padding:8px; display:flex; flex-direction:column; gap:5px; background:#ffffff !important;">
+        {''.join(rows)}
+      </div>
+    </div>
+    """
+
+
 def build_explainability_html(
     entry: dict[str, Any],
     base_info: dict[str, Any],
     prop_info: dict[str, Any],
     auto_summary: str,
 ) -> str:
-    """Render Tab 2 high-contrast Explainability view (4 modules, concise)."""
+    """Render Tab 2 Explainability view with strictly separated Baseline vs. Proposed pipeline cards."""
     ram_tags = prop_info.get("ram_tags") or []
     filtered_bg = [t for t in ram_tags if t.strip().lower() in _SCENE_BACKGROUND_TAGS]
     kept_tags = [t for t in ram_tags if t.strip().lower() not in _SCENE_BACKGROUND_TAGS]
@@ -475,59 +577,68 @@ def build_explainability_html(
         {auto_summary}
       </div>
 
-      <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:12px;">
+      <div style="display:grid; grid-template-columns: 1fr 1.35fr; gap:12px;">
         <div style="border:1.5px solid #09090b; border-radius:8px; padding:12px 14px; background:#ffffff !important; color:#09090b !important;">
           <div style="font-weight:800; color:#09090b !important; font-size:14px; margin-bottom:8px; border-bottom:1.5px solid #09090b; padding-bottom:5px; background:#ffffff !important;">
-            1. PROMPT ĐỘNG (MODULE 1 &amp; 3)
+            1. PIPELINE BASELINE (SD2 DIRECT — 1 LƯỢT)
           </div>
           <div style="font-size:13px; line-height:1.5; color:#09090b !important; background:#ffffff !important;">
+            <div style="border:1px solid #a1a1aa; border-radius:6px; padding:8px; display:flex; align-items:center; gap:9px; background:#fafafa !important; margin-bottom:8px;">
+              <div style="width:34px; height:34px; border-radius:6px; background:#7f7f7f !important; border:1.5px solid #09090b; flex-shrink:0;"></div>
+              <div style="font-size:12.5px; color:#09090b !important;">
+                <span style="font-weight:700; color:#09090b !important;">Điền vùng khuyết tĩnh:</span>
+                <span style="background:#e4e4e7 !important; color:#09090b !important; padding:0 5px; border-radius:3px; font-family:monospace; font-weight:700;">(127,127,127)</span>
+                <span style="color:#3f3f46 !important; font-family:monospace; font-weight:600;">#7f7f7f</span>
+              </div>
+            </div>
             <div style="margin-bottom:7px; color:#09090b !important;">
-              <span style="font-weight:700; color:#09090b !important;">Baseline Prompt (tĩnh):</span>
+              <span style="font-weight:700; color:#09090b !important;">Positive Prompt (tĩnh theo nhãn lớp):</span>
               <div style="background:#f4f4f5 !important; color:#09090b !important; padding:5px 8px; border-radius:5px; border:1px solid #d4d4d8; margin-top:2px; font-family:monospace; font-size:12.5px;">{base_info['prompt']}</div>
             </div>
             <div style="margin-bottom:7px; color:#09090b !important;">
-              <span style="font-weight:700; color:#09090b !important;">RAM++ ({len(kept_tags)} thẻ giữ):</span>
-              <span style="font-size:12.5px; color:#27272a !important;">{', '.join(kept_tags[:12])}{'...' if len(kept_tags) > 12 else ''}</span><br/>
-              <span style="font-size:12px; color:#52525b !important;">Đã lọc nền: <span style="font-weight:700; color:#09090b !important;">{bg_text}</span></span>
+              <span style="font-weight:700; color:#09090b !important;">Negative Prompt (mặc định tĩnh):</span>
+              <div style="background:#fafafa !important; color:#27272a !important; padding:5px 8px; border-radius:5px; border:1px solid #d4d4d8; margin-top:2px; font-family:monospace; font-size:12px;">{base_info['negative_prompt']}</div>
             </div>
-            <div style="margin-bottom:7px; color:#09090b !important;">
-              <span style="font-weight:700; color:#09090b !important;">Positive Prompt động</span>
-              <span style="background:#09090b !important; color:#ffffff !important; padding:1px 8px; border-radius:5px; font-family:monospace; font-weight:700; margin-left:4px;">d_ctx="{d_ctx}"</span>
-              <div style="background:#f4f4f5 !important; color:#09090b !important; padding:5px 8px; border-radius:5px; border:1.5px solid #09090b; margin-top:3px; font-family:monospace; font-size:12.5px; font-weight:700;">{prop_info['prompt']}</div>
-            </div>
-            <div style="color:#09090b !important;">
-              <span style="font-weight:700; color:#09090b !important;">Vật cản N_occ &amp; Negative Prompt động:</span> {occ_badges}
-              <div style="background:#fafafa !important; color:#27272a !important; padding:5px 8px; border-radius:5px; border:1px solid #d4d4d8; margin-top:3px; font-family:monospace; font-size:12px;">{prop_info['negative_prompt']}</div>
+            <div style="background:#fafafa !important; border:1px solid #d4d4d8; border-radius:6px; padding:8px 10px; font-size:12.5px; color:#09090b !important;">
+              <div><span style="font-weight:700; color:#09090b !important;">Mô hình ngữ cảnh:</span> Không sử dụng</div>
+              <div style="margin-top:3px;"><span style="font-weight:700; color:#09090b !important;">Suy luận &amp; Ghép:</span> 1 lượt SD2 (512×512, 50 bước) • Ghép trực tiếp vào M_occ</div>
             </div>
           </div>
         </div>
 
         <div style="border:1.5px solid #09090b; border-radius:8px; padding:12px 14px; background:#ffffff !important; color:#09090b !important;">
           <div style="font-weight:800; color:#09090b !important; font-size:14px; margin-bottom:8px; border-bottom:1.5px solid #09090b; padding-bottom:5px; background:#ffffff !important;">
-            2. KHỞI TẠO MÀU &amp; VÒNG LẶP (MODULE 4)
+            2. PIPELINE ĐỀ XUẤT (PROPOSED — 4 MODULE OPEN-WORLD)
           </div>
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:10px;">
-            <div style="border:1px solid #a1a1aa; border-radius:6px; padding:8px; display:flex; align-items:center; gap:9px; background:#fafafa !important;">
-              <div style="width:34px; height:34px; border-radius:6px; background:#7f7f7f !important; border:1.5px solid #09090b; flex-shrink:0;"></div>
-              <div style="font-size:12px; color:#09090b !important;">
-                <span style="font-weight:700; color:#09090b !important;">Baseline</span><br/>
-                <span style="background:#e4e4e7 !important; color:#09090b !important; padding:0 4px; border-radius:3px; font-family:monospace; font-weight:700;">(127,127,127)</span><br/>
-                <span style="color:#3f3f46 !important; font-family:monospace; font-weight:600;">#7f7f7f</span>
+          <div style="font-size:13px; line-height:1.5; color:#09090b !important; background:#ffffff !important;">
+            <div style="margin-bottom:7px; color:#09090b !important;">
+              <span style="font-weight:700; color:#09090b !important;">Module 1 — RAM++ &amp; CLIP ({len(kept_tags)} thẻ giữ):</span>
+              <span style="font-size:12.5px; color:#27272a !important;">{', '.join(kept_tags[:12])}{'...' if len(kept_tags) > 12 else ''}</span>
+              <span style="font-size:12px; color:#52525b !important;"> (Lọc nền: {bg_text})</span>
+            </div>
+            <div style="margin-bottom:7px; color:#09090b !important;">
+              <span style="font-weight:700; color:#09090b !important;">Positive Prompt động</span>
+              <span style="background:#09090b !important; color:#ffffff !important; padding:1px 8px; border-radius:5px; font-family:monospace; font-weight:700; margin-left:4px;">d_ctx="{d_ctx}"</span>
+              <div style="background:#f4f4f5 !important; color:#09090b !important; padding:5px 8px; border-radius:5px; border:1.5px solid #09090b; margin-top:3px; font-family:monospace; font-size:12.5px; font-weight:700;">{prop_info['prompt']}</div>
+            </div>
+            <div style="margin-bottom:8px; color:#09090b !important;">
+              <span style="font-weight:700; color:#09090b !important;">Module 2 &amp; 3 — GDINO + SAM + InstaOrder (N_occ &amp; Negative Prompt):</span> {occ_badges}
+              <div style="background:#fafafa !important; color:#27272a !important; padding:5px 8px; border-radius:5px; border:1px solid #d4d4d8; margin-top:3px; font-family:monospace; font-size:12px;">{prop_info['negative_prompt']}</div>
+            </div>
+            <div style="display:grid; grid-template-columns: 0.9fr 1.2fr; gap:8px;">
+              <div style="border:1.5px solid #09090b; border-radius:6px; padding:8px; display:flex; align-items:center; gap:9px; background:#f4f4f5 !important;">
+                <div style="width:32px; height:32px; border-radius:6px; background:{med_hex} !important; border:1.5px solid #09090b; flex-shrink:0;"></div>
+                <div style="font-size:12px; color:#09090b !important;">
+                  <span style="font-weight:800; color:#09090b !important;">Màu trung vị M_vis</span><br/>
+                  <span style="background:#09090b !important; color:#ffffff !important; padding:0 5px; border-radius:3px; font-family:monospace; font-weight:700;">({med_rgb[0]},{med_rgb[1]},{med_rgb[2]})</span>
+                  <span style="color:#09090b !important; font-family:monospace; font-weight:700;">{med_hex}</span>
+                </div>
+              </div>
+              <div style="background:#fafafa !important; border:1px solid #d4d4d8; border-radius:6px; padding:8px 10px; font-size:12.3px; color:#09090b !important; line-height:1.45;">
+                <div><span style="font-weight:700; color:#09090b !important;">Module 4 (Lặp):</span> <span style="background:#09090b !important; color:#ffffff !important; padding:0 6px; border-radius:4px; font-weight:800;">{n_iters} / {max_iter}</span> • {stop_reason}</div>
+                <div style="margin-top:3px;"><span style="font-weight:700; color:#09090b !important;">Hòa trộn biên:</span> Alpha Blending ({entry['height']}×{entry['width']}, 5 px)</div>
               </div>
             </div>
-            <div style="border:1.5px solid #09090b; border-radius:6px; padding:8px; display:flex; align-items:center; gap:9px; background:#f4f4f5 !important;">
-              <div style="width:34px; height:34px; border-radius:6px; background:{med_hex} !important; border:1.5px solid #09090b; flex-shrink:0;"></div>
-              <div style="font-size:12px; color:#09090b !important;">
-                <span style="font-weight:800; color:#09090b !important;">Proposed</span><br/>
-                <span style="background:#09090b !important; color:#ffffff !important; padding:0 5px; border-radius:3px; font-family:monospace; font-weight:700;">({med_rgb[0]},{med_rgb[1]},{med_rgb[2]})</span><br/>
-                <span style="color:#09090b !important; font-family:monospace; font-weight:700;">{med_hex}</span>
-              </div>
-            </div>
-          </div>
-          <div style="background:#fafafa !important; border:1px solid #d4d4d8; border-radius:6px; padding:9px 11px; font-size:12.8px; color:#09090b !important; line-height:1.5;">
-            <div style="color:#09090b !important;"><span style="font-weight:700; color:#09090b !important;">Vòng lặp:</span> <span style="background:#09090b !important; color:#ffffff !important; padding:1px 7px; border-radius:4px; font-weight:800;">{n_iters} / {max_iter}</span></div>
-            <div style="margin-top:4px; color:#09090b !important;"><span style="font-weight:700; color:#09090b !important;">Dừng:</span> <span style="color:#27272a !important;">{stop_reason}</span></div>
-            <div style="margin-top:4px; color:#09090b !important;"><span style="font-weight:700; color:#09090b !important;">Ghép biên:</span> <span style="color:#27272a !important;">Full-Res Alpha Blending ({entry['height']}×{entry['width']}, 5 px)</span></div>
           </div>
         </div>
       </div>
@@ -670,14 +781,15 @@ class DemoRuntime:
             "info_html": info_html,
         }
 
-    def run_comparison_stream(
+    def run_baseline_stream(
         self,
         choice_label: str,
         seed: int = 42,
         live_gpu: bool = True,
+        logs: list[str] | None = None,
         progress: Any = None,
-    ) -> Generator[tuple[Any, ...], None, None]:
-        """5-step streaming generator: runs Live GPU from scratch by default, with fallback to saved results."""
+    ) -> Generator[tuple[Any, str, dict[str, Any]], None, None]:
+        """Run ONLY Baseline's own 3-step pipeline (`RGB(127)` -> static class prompt -> 1-pass SD2 Direct)."""
         entry = self.by_choice.get(choice_label) or self.catalog[0]
         sdir = Path(entry["_dir"])
         inputs = self.load_sample_inputs(entry)
@@ -685,12 +797,11 @@ class DemoRuntime:
         vis = inputs["vis_mask"]
         occ = inputs["occ_mask"]
         amo = inputs["amodal_mask"]
-
-        logs: list[str] = []
+        log_buf = list(logs) if logs is not None else []
 
         def add_log(msg: str) -> str:
-            logs.append(f"[{_now_hms()}] {msg}")
-            return "\n".join(logs)
+            log_buf.append(f"[{_now_hms()}] {msg}")
+            return "\n".join(log_buf)
 
         def step_progress(frac: float, desc: str) -> None:
             if progress is not None:
@@ -707,7 +818,6 @@ class DemoRuntime:
             else f"Kết quả chạy sẵn dự phòng (seed={seed_int})"
         )
 
-        step_progress(0.05, "[0/5] Nạp mẫu COCO-A & khởi tạo mặt nạ GT...")
         log_text = add_log(
             f'Load sample #{entry["index"]:02d} ({entry["sample_id"]}) | class="{entry["label"]}" | '
             f'occ_ratio={entry["hidden_pct"]:.1f}% | size={entry["width"]}x{entry["height"]} | mode={mode_tag}'
@@ -716,100 +826,43 @@ class DemoRuntime:
             log_text = add_log(
                 "[Fallback] Không phát hiện GPU CUDA khả dụng -> Tự động chuyển sang chế độ xem kết quả chạy sẵn dự phòng."
             )
-        yield (None, None, None, "", "", "", [], log_text)
 
-        def _stream_saved_backup(tag_override: str | None = None):
-            active_tag = tag_override or mode_tag
-            b_info = dict(entry["baseline"])
-            p_info = dict(entry["proposed"])
+        step_progress(0.15, f'[Baseline B1/B3] Điền xám RGB(127,127,127) & tạo Prompt tĩnh "{entry["label"]}"...')
+        yield (None, log_text, {"done": False, "logs": list(log_buf)})
 
-            step_progress(0.22, "[1/5] Nạp kết quả Baseline (SD2 Direct)...")
-            time.sleep(0.06)
+        def _finish_from_backup(tag_override: str | None = None) -> tuple[np.ndarray, str, dict[str, Any]]:
+            b_saved = dict(entry["baseline"])
+            step_progress(0.65, "[Baseline B2–B3] Nạp kết quả SD2 Direct (1 lượt, 50 bước, ghép trực tiếp)...")
+            time.sleep(0.05)
             b_rgba = Image.open(sdir / "baseline_completion.png").convert("RGBA")
             b_white_full = make_white_composite(b_rgba)
             b_crop = crop_to_amodal_bbox(b_white_full, amo)
             l_txt = add_log(
-                f'[Baseline] SD2 Inpainting (seed={seed_int}, fill=127) done in {b_info["seconds"]:.2f}s | '
-                f'Peak VRAM: {b_info["peak_vram_gb"]:.1f} GB'
+                f'[Baseline] SD2 Direct (1 lượt, seed={seed_int}, fill=127, prompt="{entry["label"]}") '
+                f'done in {b_saved["seconds"]:.2f}s | Peak VRAM: {b_saved["peak_vram_gb"]:.1f} GB'
             )
-            yield (b_crop, None, None, "", "", "", [], l_txt)
-
-            step_progress(0.42, "[2/5] Module 1: RAM++ & CLIP lọc ngữ cảnh...")
-            time.sleep(0.06)
-            n_tags = len(p_info["ram_tags"])
-            d_ctx = p_info["context_descriptor"]
-            l_txt = add_log(
-                f'[Module 1] RAM++ -> {n_tags} tags | CLIP filtered (_SCENE_BACKGROUND_TAGS) -> d_ctx="{d_ctx}"'
-            )
-            yield (b_crop, None, None, "", "", "", [], l_txt)
-
-            step_progress(0.62, "[3/5] Module 2–3: GDINO + SAM (cached) + InstaOrder...")
-            time.sleep(0.06)
-            l_txt = add_log(
-                f'[Module 2-3] GDINO+SAM (cached) + InstaOrder -> N_occ={json.dumps(p_info["occluder_classes"], ensure_ascii=False)}'
-            )
-            l_txt = add_log("[Offload] Moved Module 1-3 to CPU & torch.cuda.empty_cache() | VRAM freed -> 1.9 GB")
-            yield (b_crop, None, None, "", "", "", [], l_txt)
-
-            step_progress(0.82, "[4/5] Module 4: SD2 Inpainting & Seam Blending 5 px...")
-            time.sleep(0.06)
-            p_rgba = Image.open(sdir / "proposed_completion.png").convert("RGBA")
-            p_white_full = make_white_composite(p_rgba)
-            p_crop = crop_to_amodal_bbox(p_white_full, amo)
-            med_tuple = tuple(p_info["median_rgb"])
-            l_txt = add_log(
-                f'[Module 4] Median RGB={med_tuple} | Iter {p_info["iterations_run"]}/{p_info["max_iter"]} done -> '
-                f'{p_info["stop_reason"]}'
-            )
-            l_txt = add_log(
-                f'[Post] Full-Res Alpha Blending ({entry["height"]}x{entry["width"]}, 5 px) -> Output RGBA saved'
-            )
-
-            iter_gallery = []
-            for idx_it, fname in enumerate(p_info.get("iteration_images", []), start=1):
-                ipath = sdir / fname
-                if ipath.is_file():
-                    iter_gallery.append(
-                        (np.array(Image.open(ipath).convert("RGB")), f"Vòng lặp {idx_it}/{p_info['max_iter']}")
-                    )
-            if not iter_gallery:
-                iter_gallery.append((p_crop, f"Vòng lặp 1/{p_info['max_iter']} (Hoàn tất)"))
-
-            yield (b_crop, p_crop, (b_crop, p_crop), "", "", "", iter_gallery, l_txt)
-
-            step_progress(1.0, "[5/5] Tổng hợp bảng 6 độ đo & giải thích cơ chế...")
-            bm = b_info["metrics"]
-            pm = p_info["metrics"]
-            metrics_html = build_metrics_table_html(
-                bm, pm, b_info["seconds"], p_info["seconds"], b_info["peak_vram_gb"], p_info["peak_vram_gb"], active_tag
-            )
-            auto_sum = build_auto_summary_text(
-                entry, bm, pm, p_info["occluder_classes"], p_info["context_descriptor"], p_info["median_rgb"]
-            )
-            explain_html = build_explainability_html(entry, b_info, p_info, auto_sum)
-            l_txt = add_log(
-                f'[Eval] Computed 6 metrics | CLIP: {bm["CLIP_score"]:.3f}->{pm["CLIP_score"]:.3f} | '
-                f'SSIM: {bm["SSIM"]:.3f}->{pm["SSIM"]:.3f} | Seam MAE: {bm["seam_mae"]:.2f}->{pm["seam_mae"]:.2f} | '
-                f'Total Proposed time: {p_info["seconds"]:.2f}s | Peak VRAM: {p_info["peak_vram_gb"]:.1f} GB'
-            )
-            yield (b_crop, p_crop, (b_crop, p_crop), metrics_html, explain_html, auto_sum, iter_gallery, l_txt)
+            step_progress(1.0, "[Baseline] Hoàn tất Pipeline Baseline (SD2 Direct)!")
+            bundle = {
+                "done": True,
+                "used_live": False,
+                "mode_tag": tag_override or mode_tag,
+                "b_crop": b_crop,
+                "b_white_full": b_white_full,
+                "b_info": b_saved,
+                "logs": list(log_buf),
+            }
+            return b_crop, l_txt, bundle
 
         if not use_live:
-            yield from _stream_saved_backup()
+            yield _finish_from_backup()
             return
 
-        # --- LIVE GPU MODE (Default): Run single-load cached models step-by-step on CUDA ---
         try:
             models = self.get_models()
             with tempfile.TemporaryDirectory() as tmp_root:
-                tmp_path = Path(tmp_root)
-                b_job = tmp_path / "baseline"
-                p_job = tmp_path / "proposed"
+                b_job = Path(tmp_root) / "baseline"
                 b_job.mkdir(parents=True, exist_ok=True)
-                p_job.mkdir(parents=True, exist_ok=True)
-
-                # [1/5] Baseline SD2
-                step_progress(0.18, "[1/5] Baseline SD2 Direct Inpainting...")
+                step_progress(0.50, "[Baseline B2–B3] SD2 Direct Inpainting 1 lượt (512×512, 50 bước, không ngữ cảnh mở)...")
                 self._reset_and_empty_cuda()
                 b_cfg = {**self._base_cfg, "seed": seed_int, "visible_mask_source": "gt"}
                 baseline_pipe = Baseline(models, b_cfg)
@@ -825,36 +878,206 @@ class DemoRuntime:
                 b_vram = self._peak_vram_gb(fallback=3.8)
                 b_white_full = make_white_composite(b_out["inpainted_rgba"])
                 b_crop = crop_to_amodal_bbox(b_white_full, amo)
-                log_text = add_log(f"[Baseline] SD2 Inpainting done in {b_sec:.2f}s | Peak VRAM: {b_vram:.2f} GB")
-                yield (b_crop, None, None, "", "", "", [], log_text)
+                log_text = add_log(
+                    f'[Baseline] SD2 Direct (1 lượt, fill=127, prompt="{entry["label"]}") done in {b_sec:.2f}s | '
+                    f"Peak VRAM: {b_vram:.2f} GB"
+                )
+                step_progress(1.0, "[Baseline] Hoàn tất Pipeline Baseline (SD2 Direct)!")
+                b_info = {
+                    "prompt": build_baseline_prompt(entry["label"]),
+                    "negative_prompt": DEFAULT_NEGATIVE_PROMPT,
+                    "seconds": b_sec,
+                    "peak_vram_gb": b_vram,
+                    "metrics": None,
+                }
+                bundle = {
+                    "done": True,
+                    "used_live": True,
+                    "mode_tag": mode_tag,
+                    "b_crop": b_crop,
+                    "b_white_full": b_white_full,
+                    "b_info": b_info,
+                    "logs": list(log_buf),
+                }
+                yield (b_crop, log_text, bundle)
+        except Exception as exc:
+            add_log(
+                f"[Fallback] Lỗi khi chạy trực tiếp Baseline ({type(exc).__name__}: {exc}) -> "
+                "Tự động chuyển sang kết quả dự phòng."
+            )
+            yield _finish_from_backup(tag_override="Dự phòng (Auto-Fallback)")
 
-                # [2/5] Module 1: RAM++ & CLIP
-                step_progress(0.38, "[2/5] Module 1: RAM++ & CLIP lọc ngữ cảnh...")
+    def run_proposed_stream(
+        self,
+        choice_label: str,
+        seed: int = 42,
+        live_gpu: bool = True,
+        logs: list[str] | None = None,
+        force_backup: bool = False,
+        progress: Any = None,
+    ) -> Generator[tuple[Any, list[Any], str, dict[str, Any]], None, None]:
+        """Run ONLY Proposed's 4-module Open-World pipeline (`RAM++/CLIP` -> `GDINO+SAM` -> `InstaOrder` -> `SD2 Iter + Blend`)."""
+        entry = self.by_choice.get(choice_label) or self.catalog[0]
+        sdir = Path(entry["_dir"])
+        inputs = self.load_sample_inputs(entry)
+        inp = inputs["input_rgb"]
+        vis = inputs["vis_mask"]
+        occ = inputs["occ_mask"]
+        amo = inputs["amodal_mask"]
+        log_buf = list(logs) if logs is not None else []
+
+        def add_log(msg: str) -> str:
+            log_buf.append(f"[{_now_hms()}] {msg}")
+            return "\n".join(log_buf)
+
+        def step_progress(frac: float, desc: str) -> None:
+            if progress is not None:
+                try:
+                    progress(frac, desc=desc)
+                except Exception:
+                    pass
+
+        seed_int = int(seed if seed is not None else 42)
+        use_live = bool(live_gpu) and (not force_backup) and (self.device == "cuda")
+
+        def _stream_proposed_backup(tag_override: str | None = None):
+            p_saved = dict(entry["proposed"])
+            step_progress(0.25, "[Proposed M1/M4] Module 1: RAM++ & CLIP lọc ngữ cảnh mở...")
+            time.sleep(0.05)
+            n_tags = len(p_saved["ram_tags"])
+            d_ctx = p_saved["context_descriptor"]
+            l_txt = add_log(
+                f'[Module 1] RAM++ -> {n_tags} tags | CLIP filtered (_SCENE_BACKGROUND_TAGS) -> d_ctx="{d_ctx}"'
+            )
+            yield (None, [], l_txt, {"done": False, "logs": list(log_buf)})
+
+            step_progress(0.55, "[Proposed M2–M3/M4] Module 2–3: GroundingDINO + SAM + InstaOrder...")
+            time.sleep(0.05)
+            l_txt = add_log(
+                f'[Module 2-3] GDINO+SAM (cached) + InstaOrder -> N_occ={json.dumps(p_saved["occluder_classes"], ensure_ascii=False)}'
+            )
+            l_txt = add_log("[Offload] Moved Module 1-3 to CPU & torch.cuda.empty_cache() | VRAM freed -> 1.9 GB")
+            yield (None, [], l_txt, {"done": False, "logs": list(log_buf)})
+
+            step_progress(0.85, "[Proposed M4/M4] Module 4: SD2 Inpainting lặp & Alpha Blending biên 5 px...")
+            time.sleep(0.05)
+            p_rgba = Image.open(sdir / "proposed_completion.png").convert("RGBA")
+            p_white_full = make_white_composite(p_rgba)
+            p_crop = crop_to_amodal_bbox(p_white_full, amo)
+            med_tuple = tuple(p_saved["median_rgb"])
+            l_txt = add_log(
+                f'[Module 4] Median RGB={med_tuple} | Iter {p_saved["iterations_run"]}/{p_saved["max_iter"]} done -> '
+                f'{p_saved["stop_reason"]}'
+            )
+            l_txt = add_log(
+                f'[Post] Full-Res Alpha Blending ({entry["height"]}x{entry["width"]}, 5 px) -> Output RGBA saved'
+            )
+
+            iter_gallery = []
+            for idx_it, fname in enumerate(p_saved.get("iteration_images", []), start=1):
+                ipath = sdir / fname
+                if ipath.is_file():
+                    iter_gallery.append(
+                        (np.array(Image.open(ipath).convert("RGB")), f"Vòng lặp {idx_it}/{p_saved['max_iter']}")
+                    )
+            if not iter_gallery:
+                iter_gallery.append((p_crop, f"Vòng lặp 1/{p_saved['max_iter']} (Hoàn tất)"))
+
+            step_progress(1.0, "[Proposed] Hoàn tất 4 Module Đề xuất (Proposed)!")
+            bundle = {
+                "done": True,
+                "used_live": False,
+                "tag_override": tag_override,
+                "p_crop": p_crop,
+                "p_white_full": p_white_full,
+                "p_info": p_saved,
+                "iter_gallery": iter_gallery,
+                "logs": list(log_buf),
+            }
+            yield (p_crop, iter_gallery, l_txt, bundle)
+
+        if not use_live:
+            yield from _stream_proposed_backup()
+            return
+
+        try:
+            models = self.get_models()
+            with tempfile.TemporaryDirectory() as tmp_root:
+                p_job = Path(tmp_root) / "proposed"
+                p_job.mkdir(parents=True, exist_ok=True)
                 self._reset_and_empty_cuda()
                 p_cfg = {**self._prop_cfg, "seed": seed_int, "visible_mask_source": "gt"}
                 proposed_pipe = Proposed(models, p_cfg)
-                t_p0 = time.perf_counter()
-                img_pil = Image.fromarray(inp)
-                classes, inpaint_prompt, _, d_ctx = proposed_pipe._select_prompt_with_ram_and_clip(
-                    img_pil, inp, vis, text_query=entry["label"]
-                )
-                log_text = add_log(
-                    f'[Module 1] RAM++ -> {len(classes)} tags | CLIP filtered -> d_ctx="{d_ctx}"'
-                )
-                yield (b_crop, None, None, "", "", "", [], log_text)
 
-                # [3/5] Module 2-3 & [4/5] Module 4 via Proposed.complete
-                step_progress(0.62, "[3/5] Module 2–3: GDINO + SAM (cached) + InstaOrder...")
-                p_out = proposed_pipe.complete(
-                    image=inp,
-                    visible_mask=vis,
-                    text_query=entry["label"],
-                    job_dir=p_job,
-                    occluded_mask=occ,
-                )
-                p_sec = round(time.perf_counter() - t_p0, 2)
+                ev_q: queue.Queue[tuple[str, Any]] = queue.Queue()
+
+                def _stage_cb(stage_key: str, info: dict) -> None:
+                    ev_q.put((stage_key, info))
+
+                def _worker() -> None:
+                    t_p0 = time.perf_counter()
+                    try:
+                        res = proposed_pipe.complete(
+                            image=inp,
+                            visible_mask=vis,
+                            text_query=entry["label"],
+                            job_dir=p_job,
+                            occluded_mask=occ,
+                            stage_callback=_stage_cb,
+                        )
+                        elapsed = round(time.perf_counter() - t_p0, 2)
+                        ev_q.put(("__done__", (res, elapsed)))
+                    except Exception as w_exc:
+                        ev_q.put(("__error__", w_exc))
+
+                step_progress(0.15, "[Proposed M1/M4] Module 1: RAM++ (Swin-L) & CLIP (ViT-B/32) lọc ngữ cảnh...")
+                yield (None, [], "\n".join(log_buf), {"done": False, "logs": list(log_buf)})
+
+                worker_th = threading.Thread(target=_worker, daemon=True)
+                worker_th.start()
+
+                p_out = None
+                p_sec = 0.0
+                while True:
+                    ev_name, payload = ev_q.get()
+                    if ev_name == "__error__":
+                        raise payload
+                    if ev_name == "__done__":
+                        p_out, p_sec = payload
+                        break
+                    if ev_name == "module_1_done":
+                        r_tags = payload.get("ram_tags") or []
+                        d_ctx_live = payload.get("context_descriptor") or ""
+                        l_txt = add_log(
+                            f'[Module 1] RAM++ -> {len(r_tags)} tags | CLIP filtered -> d_ctx="{d_ctx_live}"'
+                        )
+                        step_progress(0.38, "[Proposed M2/M4] Module 2: GroundingDINO + SAM (ViT-H) phân đoạn cảnh...")
+                        yield (None, [], l_txt, {"done": False, "logs": list(log_buf)})
+                    elif ev_name == "module_2_done":
+                        step_progress(
+                            0.58,
+                            f'[Proposed M3/M4] Module 3: InstaOrder phân tích thứ tự che khuất ({payload.get("num_masks", 1)} mặt nạ)...',
+                        )
+                        yield (None, [], "\n".join(log_buf), {"done": False, "logs": list(log_buf)})
+                    elif ev_name == "module_3_4_iter_start":
+                        it_cur = payload.get("iter", 1)
+                        it_max = payload.get("max_iter", 3)
+                        frac = min(0.88, 0.62 + 0.10 * it_cur)
+                        step_progress(
+                            frac,
+                            f"[Proposed M4/M4] Module 4: InstaOrder + SD2 Inpainting lặp (vòng {it_cur}/{it_max})...",
+                        )
+                        yield (None, [], "\n".join(log_buf), {"done": False, "logs": list(log_buf)})
+                    elif ev_name == "post_blend_start":
+                        step_progress(0.94, "[Proposed M4/M4] Alpha Blending hòa trộn biên mượt 5 px...")
+                        yield (None, [], "\n".join(log_buf), {"done": False, "logs": list(log_buf)})
+
+                worker_th.join(timeout=1.0)
+                assert p_out is not None
                 p_vram = self._peak_vram_gb(fallback=11.4)
                 tr = p_out.get("_trace", {})
+                classes = tr.get("ram_classes") or entry["proposed"]["ram_tags"]
+                d_ctx = tr.get("context_descriptor") if "context_descriptor" in tr else entry["proposed"]["context_descriptor"]
                 occ_classes = tr.get("occluder_classes") or entry["proposed"]["occluder_classes"]
                 med_rgb = tr.get("median_rgb") or entry["proposed"]["median_rgb"]
                 n_iters = int(tr.get("synthesis_attempts", 1))
@@ -871,7 +1094,6 @@ class DemoRuntime:
                     freed_gb = self._reset_and_empty_cuda()
                     log_text = add_log(f"[Offload] Moved Module 1-3 to CPU | Active VRAM -> {freed_gb:.2f} GB")
 
-                step_progress(0.84, "[4/5] Module 4: SD2 Inpainting & Seam Blending 5 px...")
                 p_white_full = make_white_composite(p_out["inpainted_rgba"])
                 p_crop = crop_to_amodal_bbox(p_white_full, amo)
                 log_text = add_log(
@@ -880,17 +1102,85 @@ class DemoRuntime:
                 log_text = add_log("[Post] Full-Res Alpha Blending (5 px) -> Output RGBA saved")
 
                 iter_gallery = []
-                for step_i in range(1, 4):
+                for step_i in range(1, max_iter + 1):
                     cand = p_job / f"inpainting_{step_i:02d}.png"
                     if cand.is_file():
                         iter_gallery.append((np.array(Image.open(cand).convert("RGB")), f"Vòng lặp {step_i}/{max_iter}"))
                 if not iter_gallery:
                     iter_gallery.append((p_crop, f"Vòng lặp 1/{max_iter}"))
 
-                yield (b_crop, p_crop, (b_crop, p_crop), "", "", "", iter_gallery, log_text)
+                iters_tr = tr.get("iterations") or []
+                p_prompt = iters_tr[0].get("prompt") if iters_tr else entry["proposed"]["prompt"]
+                p_neg = tr.get("negative_prompt") or (
+                    f"{DEFAULT_NEGATIVE_PROMPT}, {', '.join(occ_classes)}" if occ_classes else DEFAULT_NEGATIVE_PROMPT
+                )
+                p_info = {
+                    "ram_tags": classes,
+                    "context_descriptor": d_ctx,
+                    "prompt": p_prompt,
+                    "occluder_classes": occ_classes,
+                    "negative_prompt": p_neg,
+                    "median_rgb": med_rgb,
+                    "iterations_run": n_iters,
+                    "max_iter": max_iter,
+                    "stop_reason": stop_reason,
+                    "seconds": p_sec,
+                    "peak_vram_gb": p_vram,
+                    "metrics": None,
+                }
+                step_progress(1.0, "[Proposed] Hoàn tất 4 Module Đề xuất (Proposed)!")
+                bundle = {
+                    "done": True,
+                    "used_live": True,
+                    "tag_override": None,
+                    "p_crop": p_crop,
+                    "p_white_full": p_white_full,
+                    "p_info": p_info,
+                    "iter_gallery": iter_gallery,
+                    "logs": list(log_buf),
+                }
+                yield (p_crop, iter_gallery, log_text, bundle)
+        except Exception as exc:
+            add_log(
+                f"[Fallback] Lỗi khi chạy trực tiếp Proposed ({type(exc).__name__}: {exc}) -> "
+                "Tự động chuyển sang kết quả dự phòng."
+            )
+            yield from _stream_proposed_backup(tag_override="Dự phòng (Auto-Fallback)")
 
-                # [5/5] Compute 6 evaluation metrics
-                step_progress(0.95, "[5/5] Tính 6 độ đo đánh giá (CLIP, LPIPS, DINO, SSIM, Seam, Color)...")
+    def finalize_comparison(
+        self,
+        choice_label: str,
+        seed: int = 42,
+        b_bundle: dict[str, Any] | None = None,
+        p_bundle: dict[str, Any] | None = None,
+    ) -> tuple[tuple[np.ndarray, np.ndarray], str, str, str, str]:
+        """Compute the 6 evaluation metrics and build Tab 1 & Tab 2 comparison views after both pipelines finish."""
+        entry = self.by_choice.get(choice_label) or self.catalog[0]
+        inputs = self.load_sample_inputs(entry)
+        inp = inputs["input_rgb"]
+        vis = inputs["vis_mask"]
+        occ = inputs["occ_mask"]
+        amo = inputs["amodal_mask"]
+
+        b_bundle = b_bundle or {}
+        p_bundle = p_bundle or {}
+        log_buf = list(p_bundle.get("logs") or b_bundle.get("logs") or [])
+
+        def add_log(msg: str) -> str:
+            log_buf.append(f"[{_now_hms()}] {msg}")
+            return "\n".join(log_buf)
+
+        b_info = dict(b_bundle.get("b_info") or entry["baseline"])
+        p_info = dict(p_bundle.get("p_info") or entry["proposed"])
+        b_crop = b_bundle.get("b_crop")
+        p_crop = p_bundle.get("p_crop")
+        b_white_full = b_bundle.get("b_white_full")
+        p_white_full = p_bundle.get("p_white_full")
+
+        bm = b_info.get("metrics")
+        pm = p_info.get("metrics")
+        if (bm is None or pm is None) and b_white_full is not None and p_white_full is not None:
+            try:
                 b_app = compute_visible_appearance_metrics(
                     inp, b_white_full, vis, entry["label"], device=self.device, amodal_mask=amo
                 )
@@ -899,7 +1189,6 @@ class DemoRuntime:
                     inp, p_white_full, vis, entry["label"], device=self.device, amodal_mask=amo
                 )
                 p_coh = compute_appearance_coherence_metrics(vis, occ, p_white_full)
-
                 bm = {
                     "CLIP_score": round(float(b_app["CLIP_score"]), 3),
                     "LPIPS": round(float(b_app["LPIPS"]), 3),
@@ -916,48 +1205,84 @@ class DemoRuntime:
                     "seam_mae": round(float(p_coh["seam_mae"]), 3),
                     "color_hist_sim": round(float(p_coh["color_hist_sim"]), 3),
                 }
+            except Exception as exc:
+                add_log(f"[Fallback] Dùng bảng độ đo chuẩn lưu sẵn ({type(exc).__name__}: {exc}).")
+                bm = dict(entry["baseline"]["metrics"])
+                pm = dict(entry["proposed"]["metrics"])
+        else:
+            bm = dict(bm or entry["baseline"]["metrics"])
+            pm = dict(pm or entry["proposed"]["metrics"])
 
-                b_info = {
-                    "prompt": build_baseline_prompt(entry["label"]),
-                    "negative_prompt": DEFAULT_NEGATIVE_PROMPT,
-                    "seconds": b_sec,
-                    "peak_vram_gb": b_vram,
-                    "metrics": bm,
-                }
-                iters_tr = tr.get("iterations") or []
-                p_prompt = iters_tr[0].get("prompt") if iters_tr else entry["proposed"]["prompt"]
-                p_neg = tr.get("negative_prompt") or (
-                    f"{DEFAULT_NEGATIVE_PROMPT}, {', '.join(occ_classes)}" if occ_classes else DEFAULT_NEGATIVE_PROMPT
-                )
-                p_info = {
-                    "ram_tags": tr.get("ram_classes") or classes,
-                    "context_descriptor": d_ctx,
-                    "prompt": p_prompt,
-                    "occluder_classes": occ_classes,
-                    "negative_prompt": p_neg,
-                    "median_rgb": med_rgb,
-                    "iterations_run": n_iters,
-                    "max_iter": max_iter,
-                    "stop_reason": stop_reason,
-                    "seconds": p_sec,
-                    "peak_vram_gb": p_vram,
-                    "metrics": pm,
-                }
-
-                metrics_html = build_metrics_table_html(bm, pm, b_sec, p_sec, b_vram, p_vram, mode_tag)
-                auto_sum = build_auto_summary_text(entry, bm, pm, occ_classes, d_ctx, med_rgb)
-                explain_html = build_explainability_html(entry, b_info, p_info, auto_sum)
-                step_progress(1.0, "[5/5] Hoàn tất đối chiếu Baseline vs. Proposed!")
-                log_text = add_log(
-                    f"[Eval] Computed 6 metrics | Total Proposed time: {p_sec:.2f}s | Peak VRAM: {p_vram:.2f} GB"
-                )
-                yield (b_crop, p_crop, (b_crop, p_crop), metrics_html, explain_html, auto_sum, iter_gallery, log_text)
-        except Exception as exc:
-            add_log(
-                f"[Fallback] Lỗi mạng / GPU khi chạy trực tiếp ({type(exc).__name__}: {exc}) -> "
-                "Tự động chuyển sang kết quả chạy sẵn dự phòng."
+        b_info["metrics"] = bm
+        p_info["metrics"] = pm
+        seed_int = int(seed if seed is not None else 42)
+        mode_tag = (
+            p_bundle.get("tag_override")
+            or (
+                f"Live GPU ({self.device.upper()}, seed={seed_int})"
+                if (b_bundle.get("used_live") and p_bundle.get("used_live"))
+                else b_bundle.get("mode_tag") or f"Kết quả chạy sẵn dự phòng (seed={seed_int})"
             )
-            yield from _stream_saved_backup(tag_override="Dự phòng (Auto-Fallback)")
+        )
+
+        metrics_html = build_metrics_table_html(
+            bm, pm, b_info["seconds"], p_info["seconds"], b_info["peak_vram_gb"], p_info["peak_vram_gb"], mode_tag
+        )
+        auto_sum = build_auto_summary_text(
+            entry,
+            bm,
+            pm,
+            p_info.get("occluder_classes") or [],
+            p_info.get("context_descriptor") or "",
+            p_info.get("median_rgb") or [255, 255, 255],
+        )
+        explain_html = build_explainability_html(entry, b_info, p_info, auto_sum)
+        log_text = add_log(
+            f'[Eval] Computed 6 metrics | CLIP: {bm["CLIP_score"]:.3f}->{pm["CLIP_score"]:.3f} | '
+            f'SSIM: {bm["SSIM"]:.3f}->{pm["SSIM"]:.3f} | Seam MAE: {bm["seam_mae"]:.2f}->{pm["seam_mae"]:.2f} | '
+            f'Total Proposed time: {p_info["seconds"]:.2f}s | Peak VRAM: {p_info["peak_vram_gb"]:.2f} GB'
+        )
+        return (b_crop, p_crop), metrics_html, explain_html, auto_sum, log_text
+
+    def run_comparison_stream(
+        self,
+        choice_label: str,
+        seed: int = 42,
+        live_gpu: bool = True,
+        progress: Any = None,
+    ) -> Generator[tuple[Any, ...], None, None]:
+        """Combined 5-step streaming generator built cleanly on top of decoupled Baseline & Proposed streams."""
+        b_bundle: dict[str, Any] = {}
+        b_crop = None
+        for b_img, log_txt, b_st in self.run_baseline_stream(
+            choice_label=choice_label, seed=seed, live_gpu=live_gpu, progress=progress
+        ):
+            b_crop = b_img
+            b_bundle = b_st
+            yield (b_crop, None, None, "", "", "", [], log_txt)
+
+        p_bundle: dict[str, Any] = {}
+        p_crop = None
+        iter_gallery: list[Any] = []
+        force_bkp = not bool(b_bundle.get("used_live", False))
+        for p_img, it_gal, log_txt, p_st in self.run_proposed_stream(
+            choice_label=choice_label,
+            seed=seed,
+            live_gpu=live_gpu,
+            logs=b_bundle.get("logs"),
+            force_backup=force_bkp,
+            progress=progress,
+        ):
+            p_crop = p_img
+            iter_gallery = it_gal
+            p_bundle = p_st
+            slider_val = (b_crop, p_crop) if (b_crop is not None and p_crop is not None) else None
+            yield (b_crop, p_crop, slider_val, "", "", "", iter_gallery, log_txt)
+
+        slider_pair, metrics_html, explain_html, auto_sum, final_log = self.finalize_comparison(
+            choice_label=choice_label, seed=seed, b_bundle=b_bundle, p_bundle=p_bundle
+        )
+        yield (b_crop, p_crop, slider_pair, metrics_html, explain_html, auto_sum, iter_gallery, final_log)
 
 
 def build_demo_app(runtime: DemoRuntime | None = None):
@@ -973,13 +1298,15 @@ def build_demo_app(runtime: DemoRuntime | None = None):
     default_inputs = rt.load_sample_inputs(default_entry)
 
     def _build_ready_outputs(entry: dict[str, Any]):
+        base_pipe = build_baseline_pipeline_html(entry["label"], active_step=0, done=False, status_note="Chờ chạy")
+        prop_pipe = build_proposed_pipeline_html(active_step=0, done=False, status_note="Chờ chạy")
         wait_metrics = build_waiting_card_html(
             "CHƯA CHẠY SUY LUẬN CHO MẪU NÀY",
-            "Nhấn « ▶ CHẠY TRỰC TIẾP TỪ ĐẦU (GPU) » để thực thi toàn bộ 5 bước từ đầu, hoặc dùng nút Dự phòng nếu mất mạng / lỗi GPU.",
+            "Nhấn « ▶ CHẠY TRỰC TIẾP TỪ ĐẦU (GPU) » để thực thi lần lượt Pipeline Baseline rồi tới Pipeline Đề xuất.",
         )
         wait_explain = build_waiting_card_html(
             "ĐANG CHỜ CHẠY TRỰC TIẾP TỪ ĐẦU",
-            "Prompt sinh từ RAM++ & CLIP, độ sâu ngữ cảnh d_ctx, màu điền trước RGB và ảnh trung gian từng vòng sẽ hiển thị sau khi chạy.",
+            "Chi tiết từng thành phần của Pipeline Baseline và Pipeline Đề xuất sẽ hiển thị tách biệt sau khi chạy.",
         )
         ready_sum = (
             f"Đã chọn mẫu #{entry['index']:02d}/{total_samples}: {entry['label']} "
@@ -988,15 +1315,24 @@ def build_demo_app(runtime: DemoRuntime | None = None):
         ready_log = (
             f"[{_now_hms()}] [Ready] Đã nạp đầu vào mẫu #{entry['index']:02d} ({entry['sample_id']} | "
             f"class=\"{entry['label']}\" | occ={entry['hidden_pct']:.1f}%).\n"
-            f"[{_now_hms()}] [Ready] Chế độ mặc định: Chạy trực tiếp từ đầu trên GPU ({rt.device.upper()}). "
-            "Chỉ dùng nút « Xem kết quả chạy sẵn » khi rớt mạng hoặc không chạy được GPU."
+            f"[{_now_hms()}] [Ready] Chế độ mặc định: Chạy độc lập từng Pipeline trên GPU ({rt.device.upper()}) — "
+            "Baseline (SD2 Direct 1 lượt) chạy riêng, Đề xuất (4 Module Open-World) chạy riêng."
         )
         slider_empty = None if hasattr(gr, "ImageSlider") else []
-        return (None, None, slider_empty, wait_metrics, wait_explain, ready_sum, [], ready_log)
+        return (None, base_pipe, None, prop_pipe, slider_empty, wait_metrics, wait_explain, ready_sum, [], ready_log)
 
-    init_b, init_p, init_slider, init_metrics, init_explain, init_sum, init_iters, init_log = _build_ready_outputs(
-        default_entry
-    )
+    (
+        init_b,
+        init_base_pipe,
+        init_p,
+        init_prop_pipe,
+        init_slider,
+        init_metrics,
+        init_explain,
+        init_sum,
+        init_iters,
+        init_log,
+    ) = _build_ready_outputs(default_entry)
 
     gallery_items = [
         (str(Path(e["_dir"]) / "input.png"), f"#{e['index']:02d} {e['label']} ({e['hidden_pct']:.0f}%)")
@@ -1293,25 +1629,29 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                     interactive=False,
                 )
 
-        # 4. VISUAL OUTPUT
+        # 4. VISUAL OUTPUT (Decoupled Baseline vs. Proposed Columns)
         gr.Markdown("### Kết quả trực quan (Baseline vs. Proposed)")
         with gr.Tabs():
             with gr.TabItem("So sánh song song"):
                 with gr.Row(equal_height=True):
-                    out_base_img = gr.Image(
-                        value=init_b,
-                        label="Baseline (SD2 Direct)",
-                        type="numpy",
-                        interactive=False,
-                        height=320,
-                    )
-                    out_prop_img = gr.Image(
-                        value=init_p,
-                        label="Đề xuất (Proposed)",
-                        type="numpy",
-                        interactive=False,
-                        height=320,
-                    )
+                    with gr.Column(scale=1):
+                        out_base_img = gr.Image(
+                            value=init_b,
+                            label="Baseline (SD2 Direct — 1 lượt)",
+                            type="numpy",
+                            interactive=False,
+                            height=320,
+                        )
+                        base_pipeline_html = gr.HTML(value=init_base_pipe)
+                    with gr.Column(scale=1):
+                        out_prop_img = gr.Image(
+                            value=init_p,
+                            label="Đề xuất (Proposed — 4 Module Open-World)",
+                            type="numpy",
+                            interactive=False,
+                            height=320,
+                        )
+                        prop_pipeline_html = gr.HTML(value=init_prop_pipe)
             with gr.TabItem("Thanh kéo so sánh (ImageSlider)"):
                 with gr.Row():
                     slider_mode = gr.Radio(
@@ -1346,7 +1686,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 explain_panel_html = gr.HTML(value=init_explain)
                 iter_strip_gallery = gr.Gallery(
                     value=init_iters,
-                    label="Ảnh trung gian từng vòng (t / 3)",
+                    label="Ảnh trung gian từng vòng của Proposed (t / 3)",
                     columns=3,
                     height=210,
                 )
@@ -1360,10 +1700,14 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                     elem_classes=["log-box"],
                 )
 
+        run_ctx_state = gr.State({})
+
         # --- EVENT WIRING ---
-        all_stream_outputs = [
+        all_reset_outputs = [
             out_base_img,
+            base_pipeline_html,
             out_prop_img,
+            prop_pipeline_html,
             out_slider,
             metrics_table_html,
             explain_panel_html,
@@ -1423,46 +1767,135 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 return (vis_img, prop_img)
             return (base_img, prop_img)
 
-        def run_live_inference(
-            choice_val: str,
-            seed_val: int,
-            progress=gr.Progress(track_tqdm=False),
-        ):
-            yield from rt.run_comparison_stream(
-                choice_label=choice_val,
-                seed=seed_val,
-                live_gpu=True,
-                progress=progress,
+        def prepare_before_run(choice_val: str, live_gpu_flag: bool):
+            entry = rt.by_choice.get(choice_val, default_entry)
+            base_active = build_baseline_pipeline_html(
+                entry["label"], active_step=1, done=False, status_note="▶ Đang chạy Baseline..."
             )
+            prop_wait = build_proposed_pipeline_html(
+                active_step=0, done=False, status_note="⏳ Chờ Baseline hoàn tất"
+            )
+            wait_m = build_waiting_card_html(
+                "ĐANG THỰC THI SUY LUẬN...",
+                "Bảng 6 độ đo sẽ tự động tổng hợp ngay khi cả hai pipeline hoàn tất.",
+            )
+            wait_e = build_waiting_card_html(
+                "ĐANG THỰC THI SUY LUẬN...",
+                "Thông tin chi tiết từng pipeline đang được thu thập...",
+            )
+            status_txt = f"Đang chạy Chặng 1/2: Pipeline Baseline (SD2 Direct — 1 lượt) cho mẫu {entry['label']}..."
+            slider_empty = None if hasattr(gr, "ImageSlider") else []
+            ctx = {"choice": choice_val, "live_gpu": bool(live_gpu_flag), "b_bundle": {}, "p_bundle": {}}
+            return (None, base_active, None, prop_wait, slider_empty, wait_m, wait_e, status_txt, [], ctx)
 
-        def run_saved_backup(
+        def stage_1_baseline(
             choice_val: str,
             seed_val: int,
+            ctx: dict[str, Any],
             progress=gr.Progress(track_tqdm=False),
         ):
-            yield from rt.run_comparison_stream(
+            ctx = dict(ctx or {})
+            live_flag = bool(ctx.get("live_gpu", True))
+            b_img_out = None
+            log_out = ""
+            b_bundle: dict[str, Any] = {}
+            for b_img, log_txt, b_st in rt.run_baseline_stream(
                 choice_label=choice_val,
                 seed=seed_val,
-                live_gpu=False,
+                live_gpu=live_flag,
                 progress=progress,
+            ):
+                b_img_out = b_img
+                log_out = log_txt
+                b_bundle = b_st
+                ctx["b_bundle"] = b_bundle
+                yield (b_img_out, log_out, ctx)
+
+        def mark_baseline_done_and_activate_proposed(choice_val: str, ctx: dict[str, Any]):
+            entry = rt.by_choice.get(choice_val, default_entry)
+            b_info = (ctx or {}).get("b_bundle", {}).get("b_info") or {}
+            b_sec = b_info.get("seconds")
+            base_done_html = build_baseline_pipeline_html(
+                entry["label"], active_step=3, done=True, seconds=b_sec
             )
+            prop_active_html = build_proposed_pipeline_html(
+                active_step=1, done=False, status_note="▶ Đang chạy 4 Module Đề xuất..."
+            )
+            status_txt = (
+                f"✓ Baseline hoàn tất ({b_sec:.2f}s). Đang chạy Chặng 2/2: Pipeline Đề xuất (4 Module Open-World)..."
+                if b_sec is not None
+                else "✓ Baseline hoàn tất. Đang chạy Chặng 2/2: Pipeline Đề xuất (4 Module Open-World)..."
+            )
+            return (base_done_html, prop_active_html, status_txt)
+
+        def stage_2_proposed(
+            choice_val: str,
+            seed_val: int,
+            ctx: dict[str, Any],
+            progress=gr.Progress(track_tqdm=False),
+        ):
+            ctx = dict(ctx or {})
+            live_flag = bool(ctx.get("live_gpu", True))
+            b_bundle = ctx.get("b_bundle") or {}
+            force_bkp = not bool(b_bundle.get("used_live", False))
+            p_img_out = None
+            it_gal_out: list[Any] = []
+            log_out = "\n".join(b_bundle.get("logs") or [])
+            for p_img, it_gal, log_txt, p_st in rt.run_proposed_stream(
+                choice_label=choice_val,
+                seed=seed_val,
+                live_gpu=live_flag,
+                logs=b_bundle.get("logs"),
+                force_backup=force_bkp,
+                progress=progress,
+            ):
+                p_img_out = p_img
+                it_gal_out = it_gal
+                log_out = log_txt
+                ctx["p_bundle"] = p_st
+                yield (p_img_out, it_gal_out, log_out, ctx)
+
+        def stage_3_eval(
+            choice_val: str,
+            seed_val: int,
+            mode_str: str,
+            vis_img: np.ndarray,
+            ctx: dict[str, Any],
+        ):
+            ctx = dict(ctx or {})
+            b_bundle = ctx.get("b_bundle") or {}
+            p_bundle = ctx.get("p_bundle") or {}
+            p_sec = (p_bundle.get("p_info") or {}).get("seconds")
+            prop_done_html = build_proposed_pipeline_html(active_step=4, done=True, seconds=p_sec)
+            slider_pair, metrics_html, explain_html, auto_sum, final_log = rt.finalize_comparison(
+                choice_label=choice_val,
+                seed=seed_val,
+                b_bundle=b_bundle,
+                p_bundle=p_bundle,
+            )
+            b_crop, p_crop = slider_pair
+            if b_crop is not None and p_crop is not None and "nhìn thấy" in (mode_str or "").lower():
+                slider_out = (vis_img, p_crop)
+            else:
+                slider_out = slider_pair
+            return (prop_done_html, slider_out, metrics_html, explain_html, auto_sum, final_log)
 
         tier_radio.change(
             fn=on_filter_change,
             inputs=[tier_radio],
-            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_stream_outputs],
+            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_reset_outputs],
         )
 
         sample_dropdown.change(
             fn=on_sample_select,
             inputs=[sample_dropdown],
-            outputs=[in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_stream_outputs],
+            outputs=[in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_reset_outputs],
         )
 
         sample_gallery.select(
             fn=on_gallery_click,
             inputs=None,
-            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_stream_outputs],
+            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_reset_outputs],
         )
 
         slider_mode.change(
@@ -1471,17 +1904,49 @@ def build_demo_app(runtime: DemoRuntime | None = None):
             outputs=[out_slider],
         )
 
-        run_live_btn.click(
-            fn=run_live_inference,
-            inputs=[sample_dropdown, seed_input],
-            outputs=all_stream_outputs,
-        )
-
-        run_backup_btn.click(
-            fn=run_saved_backup,
-            inputs=[sample_dropdown, seed_input],
-            outputs=all_stream_outputs,
-        )
+        for btn, is_live in ((run_live_btn, True), (run_backup_btn, False)):
+            btn.click(
+                fn=prepare_before_run,
+                inputs=[sample_dropdown, gr.State(is_live)],
+                outputs=[
+                    out_base_img,
+                    base_pipeline_html,
+                    out_prop_img,
+                    prop_pipeline_html,
+                    out_slider,
+                    metrics_table_html,
+                    explain_panel_html,
+                    quick_summary_box,
+                    iter_strip_gallery,
+                    run_ctx_state,
+                ],
+                show_progress="hidden",
+            ).then(
+                fn=stage_1_baseline,
+                inputs=[sample_dropdown, seed_input, run_ctx_state],
+                outputs=[out_base_img, live_log_box, run_ctx_state],
+            ).then(
+                fn=mark_baseline_done_and_activate_proposed,
+                inputs=[sample_dropdown, run_ctx_state],
+                outputs=[base_pipeline_html, prop_pipeline_html, quick_summary_box],
+                show_progress="hidden",
+            ).then(
+                fn=stage_2_proposed,
+                inputs=[sample_dropdown, seed_input, run_ctx_state],
+                outputs=[out_prop_img, iter_strip_gallery, live_log_box, run_ctx_state],
+            ).then(
+                fn=stage_3_eval,
+                inputs=[sample_dropdown, seed_input, slider_mode, in_vis_img, run_ctx_state],
+                outputs=[
+                    prop_pipeline_html,
+                    out_slider,
+                    metrics_table_html,
+                    explain_panel_html,
+                    quick_summary_box,
+                    live_log_box,
+                ],
+                show_progress="minimal",
+            )
 
     demo.queue(max_size=5)
     return demo
