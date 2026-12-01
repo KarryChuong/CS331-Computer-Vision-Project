@@ -672,7 +672,7 @@ class DemoRuntime:
         self,
         choice_label: str,
         seed: int = 42,
-        live_gpu: bool = True,
+        live_gpu: bool = False,
         progress: Any = None,
     ) -> Generator[tuple[Any, ...], None, None]:
         """5-step streaming generator updating outputs, slider, 3 tabs, and live monospace log."""
@@ -962,17 +962,9 @@ def build_demo_app(runtime: DemoRuntime | None = None):
     default_entry = rt.catalog[0]
     default_inputs = rt.load_sample_inputs(default_entry)
 
-    # Start clean (waiting for the user to run from start instead of pre-loading from cache)
-    init_metrics = build_waiting_card_html(
-        "CHƯA CHẠY SUY LUẬN",
-        "Bấm ▶ CHẠY SO SÁNH để hệ thống chạy trực tiếp từ đầu và tính 6 độ đo.",
-    )
-    init_explain = build_waiting_card_html(
-        "CHƯA CHẠY SUY LUẬN",
-        "Bấm ▶ CHẠY SO SÁNH để xem chi tiết kết quả 4 mô-đun (RAM++, CLIP, GDINO+SAM, InstaOrder, SD2).",
-    )
-    init_sum = f"Đã chọn mẫu #{default_entry['index']:02d} ({default_entry['label']}). Bấm ▶ CHẠY SO SÁNH để bắt đầu chạy từ đầu."
-    init_log = f"[{_now_hms()}] Đã chọn mẫu #{default_entry['index']:02d} ({default_entry['sample_id']}) | Sẵn sàng chạy trực tiếp từ đầu."
+    # Pre-populate initial output from cache of sample #1 so all 30 samples work instantly
+    init_gen = list(rt.run_comparison_stream(default_choice, seed=42, live_gpu=False))
+    init_b, init_p, init_slider, init_metrics, init_explain, init_sum, init_iters, init_log = init_gen[-1]
 
     gallery_items = [
         (str(Path(e["_dir"]) / "input.png"), f"#{e['index']:02d} {e['label']} ({e['hidden_pct']:.0f}%)")
@@ -1158,7 +1150,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                   <p>Baseline (SD2 Direct) vs. Đề xuất (Proposed) • COCO-A ({total_samples} mẫu)</p>
                 </div>
                 <div style="background:#ffffff !important; border:1px solid #4ade80; padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:800; color:#064e3b !important;">
-                  {rt.device.upper()} • Live Mode Default
+                  {rt.device.upper()} • Cache 30 mẫu sẵn sàng
                 </div>
               </div>
             </div>
@@ -1198,8 +1190,8 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                     scale=1,
                 )
                 live_gpu_checkbox = gr.Checkbox(
-                    value=True,
-                    label="Chạy trực tiếp từ đầu (GPU) — Bỏ chọn nếu muốn tải từ Cache",
+                    value=False,
+                    label="Chạy trực tiếp trên GPU (Bỏ chọn = Dùng Cache tức thì cho 30 mẫu)",
                     scale=3,
                 )
                 run_btn = gr.Button(
@@ -1250,14 +1242,14 @@ def build_demo_app(runtime: DemoRuntime | None = None):
             with gr.TabItem("So sánh song song"):
                 with gr.Row(equal_height=True):
                     out_base_img = gr.Image(
-                        value=None,
+                        value=init_b,
                         label="Baseline (SD2 Direct)",
                         type="numpy",
                         interactive=False,
                         height=320,
                     )
                     out_prop_img = gr.Image(
-                        value=None,
+                        value=init_p,
                         label="Đề xuất (Proposed)",
                         type="numpy",
                         interactive=False,
@@ -1275,7 +1267,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                     )
                 if hasattr(gr, "ImageSlider"):
                     out_slider = gr.ImageSlider(
-                        value=None,
+                        value=init_slider,
                         label="Kéo qua lại để soi đường biên 5 px & màu sắc",
                         type="numpy",
                         interactive=False,
@@ -1283,7 +1275,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                     )
                 else:
                     out_slider = gr.Gallery(
-                        value=[],
+                        value=[init_b, init_p],
                         label="So sánh trực tiếp",
                         columns=2,
                         height=360,
@@ -1296,7 +1288,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
             with gr.TabItem("Tab 2: Giải thích cơ chế"):
                 explain_panel_html = gr.HTML(value=init_explain)
                 iter_strip_gallery = gr.Gallery(
-                    value=[],
+                    value=init_iters,
                     label="Ảnh trung gian từng vòng (t / 3)",
                     columns=3,
                     height=210,
@@ -1312,19 +1304,6 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 )
 
         # --- EVENT WIRING ---
-        def _reset_outputs_for_entry(entry: dict[str, Any]):
-            wait_m = build_waiting_card_html(
-                "CHƯA CHẠY SUY LUẬN",
-                f"Đã chọn mẫu #{entry['index']:02d} ({entry['label']}). Bấm ▶ CHẠY SO SÁNH để hệ thống chạy từ đầu.",
-            )
-            wait_e = build_waiting_card_html(
-                "CHƯA CHẠY SUY LUẬN",
-                "Bấm ▶ CHẠY SO SÁNH để xem chi tiết kết quả 4 mô-đun.",
-            )
-            msg_sum = f"Đã chọn mẫu #{entry['index']:02d} ({entry['label']}). Bấm ▶ CHẠY SO SÁNH để bắt đầu chạy từ đầu."
-            msg_log = f"[{_now_hms()}] Đã chọn mẫu #{entry['index']:02d} ({entry['sample_id']}) | Sẵn sàng chạy trực tiếp từ đầu."
-            return None, None, None, wait_m, wait_e, msg_sum, [], msg_log
-
         def on_filter_change(tier_val: str):
             filtered = filter_catalog_entries(rt.catalog, tier_val)
             choices = [format_sample_choice(e) for e in filtered]
@@ -1337,7 +1316,6 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 inp_data["vis_white_crop"],
                 inp_data["mask_map"],
                 inp_data["info_html"],
-                *_reset_outputs_for_entry(entry),
             )
 
         def on_sample_select(choice_val: str):
@@ -1348,7 +1326,6 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 inp_data["vis_white_crop"],
                 inp_data["mask_map"],
                 inp_data["info_html"],
-                *_reset_outputs_for_entry(entry),
             )
 
         def on_gallery_click(evt: gr.SelectData):
@@ -1363,7 +1340,6 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 inp_data["vis_white_crop"],
                 inp_data["mask_map"],
                 inp_data["info_html"],
-                *_reset_outputs_for_entry(entry),
             )
 
         def on_slider_mode_change(mode_str: str, vis_img: np.ndarray, base_img: np.ndarray, prop_img: np.ndarray):
@@ -1386,7 +1362,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 progress=progress,
             )
 
-        all_reset_outputs = [
+        all_stream_outputs = [
             out_base_img,
             out_prop_img,
             out_slider,
@@ -1400,19 +1376,31 @@ def build_demo_app(runtime: DemoRuntime | None = None):
         tier_radio.change(
             fn=on_filter_change,
             inputs=[tier_radio],
-            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_reset_outputs],
+            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html],
+        ).then(
+            fn=run_with_gradio_progress,
+            inputs=[sample_dropdown, seed_input, gr.State(False)],
+            outputs=all_stream_outputs,
         )
 
         sample_dropdown.change(
             fn=on_sample_select,
             inputs=[sample_dropdown],
-            outputs=[in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_reset_outputs],
+            outputs=[in_overlay_img, in_vis_img, in_mask_img, sample_info_html],
+        ).then(
+            fn=run_with_gradio_progress,
+            inputs=[sample_dropdown, seed_input, gr.State(False)],
+            outputs=all_stream_outputs,
         )
 
         sample_gallery.select(
             fn=on_gallery_click,
             inputs=None,
-            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_reset_outputs],
+            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html],
+        ).then(
+            fn=run_with_gradio_progress,
+            inputs=[sample_dropdown, seed_input, gr.State(False)],
+            outputs=all_stream_outputs,
         )
 
         slider_mode.change(
@@ -1424,7 +1412,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
         run_btn.click(
             fn=run_with_gradio_progress,
             inputs=[sample_dropdown, seed_input, live_gpu_checkbox],
-            outputs=all_reset_outputs,
+            outputs=all_stream_outputs,
         )
 
     demo.queue(max_size=5)

@@ -28,9 +28,9 @@ CELLS = [
 import os, sys, subprocess, shutil, json
 from pathlib import Path
 
-# Đặt True nếu muốn nạp đầy đủ trọng số 6 mô-đun để chạy Live GPU Inference trên Colab T4/L4/A100.
-# Đặt False nếu chỉ cần bật nhanh giao diện Gradio với bộ Cache 15 mẫu chuẩn trong ~15 giây.
-ENABLE_LIVE_GPU_MODELS = True
+# Đặt False (mặc định): Khởi chạy cực nhanh trong ~15 giây với kho Cache chuẩn 30 mẫu COCO-A từ kq/.
+# Đặt True nếu muốn nạp thêm toàn bộ trọng số GPU để chạy Live Inference trực tiếp trên Colab.
+ENABLE_LIVE_GPU_MODELS = False
 MOUNT_GOOGLE_DRIVE = False  # Tùy chọn: Đặt True nếu muốn gắn Google Drive.
 
 os.environ["MPLBACKEND"] = "Agg"
@@ -100,14 +100,17 @@ from src.demo.gradio_app import _ensure_clean_runtime_and_orjson
 # 1. Gỡ bỏ triệt để mọi đường dẫn .venv-gpu/site-packages khỏi sys.path và đảm bảo orjson hoạt động 100%
 _ensure_clean_runtime_and_orjson()
 
-# 2. Cài đặt Gradio và đồng bộ phiên bản transformers==4.48.3 & diffusers==0.37.1 chuẩn của dự án
-sh(
-    sys.executable, "-m", "pip", "install", "-q",
-    "transformers==4.48.3", "diffusers==0.37.1",
-    "gradio>=4.44.0", "scikit-image", "Pillow", "numpy",
-    "lpips", "open_clip_torch", "segment-anything", "supervision==0.25.1",
-    "fairscale", "addict", "yapf", "easydict", "ftfy", "gdown", "omegaconf", "pycocotools", "timm"
-)
+# 2. Cài đặt Gradio (chỉ cài thêm thư viện nặng khi ENABLE_LIVE_GPU_MODELS = True)
+if ENABLE_LIVE_GPU_MODELS:
+    sh(
+        sys.executable, "-m", "pip", "install", "-q",
+        "transformers==4.48.3", "diffusers==0.37.1",
+        "gradio>=4.44.0", "scikit-image", "Pillow", "numpy",
+        "lpips", "open_clip_torch", "segment-anything", "supervision==0.25.1",
+        "fairscale", "addict", "yapf", "easydict", "ftfy", "gdown", "omegaconf", "pycocotools", "timm"
+    )
+else:
+    sh(sys.executable, "-m", "pip", "install", "-q", "gradio>=4.44.0", "Pillow", "numpy")
 # Xóa cache transformers/diffusers cũ (5.x) trong RAM nếu Colab đã import sẵn trước đó
 for _k in list(sys.modules):
     if _k == "src" or _k.startswith(("src.", "transformers", "diffusers", "ram", "groundingdino", "GroundingDINO")):
