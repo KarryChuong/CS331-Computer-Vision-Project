@@ -6,15 +6,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-MARKDOWN_INTRO = """# 🎓 CS331.R11 — Demo Hệ Thống Trực Tiếp (Gradio Blocks)
+MARKDOWN_INTRO = """# CS331.R11 — Demo Hệ Thống Trực Tiếp (Gradio Blocks • Monochrome)
 ## **Open-World Amodal Appearance Completion — Baseline (SD2 Direct) vs. Proposed**
 
-Notebook độc lập phục vụ **Demo trực tiếp khi bảo vệ đồ án (Slide 19)** và **Hỏi đáp Hội đồng (Q&A)**:
-- **Kho 15 mẫu COCO-A tuyển chọn (`demo_assets/cocoa_demo_15/`)**: Đầy đủ 3 mức che khuất **Nhẹ (`< 20%`)**, **Trung bình (`20%–50%`)**, **Nặng (`> 50%`)**, bao gồm **3 mẫu định tính ở Slide 17** (`dog bed`, `plate`, `Sofa`) và **2 ca phân tích lỗi ở Slide 18** (`Plate (donut)`, `bathtub`).
-- **2 Chế độ vận hành linh hoạt**:
-  1. **Dùng Cache chuẩn (`< 0.5s`)**: Tải tức thì kết quả thực nghiệm đã kiểm chứng từ `kq/` kèm luồng log 5 bước, 6 độ đo và giải thích cơ chế — giúp duyệt nhanh nhiều mẫu khi trả lời câu hỏi hội đồng.
-  2. **Chạy trực tiếp trên GPU (`Live GPU Inference`)**: Khởi tạo **Single-Load Caching** (`FoundationModels`: `RAM++`, `CLIP`, `GroundingDINO`, `SAM ViT-H`, `InstaOrder`, `SD2 Inpainting` + `CLIP/DINO/LPIPS` đánh giá), giải phóng VRAM giữa các chặng (`torch.cuda.empty_cache()`), đo `torch.cuda.max_memory_allocated()` thực tế và cập nhật `gr.Progress` 5 bước theo thời gian thực.
-- **Khóa hàng đợi an toàn**: `demo.queue(max_size=5)` chống tràn VRAM khi bấm chạy liên tiếp.
+- **30 mẫu COCO-A chuẩn bị sẵn (`demo_assets/cocoa_demo_15/`)**: Chia đều 3 mức che khuất **Nhẹ (`< 20%`, 10 mẫu)**, **Trung bình (`20%–50%`, 10 mẫu)**, **Nặng (`> 50%`, 10 mẫu)**, bao gồm các mẫu định tính và phân tích lỗi trên slide bảo vệ.
+- **Mặc định chạy trực tiếp từ đầu trên GPU (`ENABLE_LIVE_GPU_MODELS = True`)**:
+  - Khi chọn mẫu, giao diện chỉ nạp **3 ảnh Đầu vào + Thông tin mẫu**.
+  - Bấm **`▶ CHẠY TRỰC TIẾP TỪ ĐẦU (GPU)`** để thực thi trực tiếp toàn bộ 5 chặng mô hình (`SD2 Direct` → `RAM++ & CLIP` → `GroundingDINO + SAM + InstaOrder` → `SD2 Inpainting & Seam Blending` → `6 Độ đo`).
+- **Dự phòng an toàn khi rớt mạng / lỗi GPU**:
+  - Có nút phụ **`⚡ Xem kết quả chạy sẵn (Dự phòng khi mất mạng / lỗi GPU)`** và cơ chế `Auto-Fallback` tự động chuyển sang kết quả lưu sẵn nếu quá trình suy luận gặp sự cố mạng hoặc thiếu VRAM.
 """
 
 CELLS = [
@@ -24,13 +24,13 @@ CELLS = [
     ),
     (
         "code",
-        '''# Ô 1. Kiểm tra phần cứng GPU & cấu hình chế độ Demo
+        '''# Ô 1. Kiểm tra phần cứng GPU & cấu hình chế độ chạy trực tiếp từ đầu (Mặc định)
 import os, sys, subprocess, shutil, json
 from pathlib import Path
 
-# Đặt False (mặc định): Khởi chạy cực nhanh trong ~15 giây với kho Cache chuẩn 30 mẫu COCO-A từ kq/.
-# Đặt True nếu muốn nạp thêm toàn bộ trọng số GPU để chạy Live Inference trực tiếp trên Colab.
-ENABLE_LIVE_GPU_MODELS = False
+# Mặc định True: Nạp đầy đủ trọng số mô hình để CHẠY TRỰC TIẾP TỪ ĐẦU trên GPU cho mọi mẫu được chọn.
+# Chỉ đặt False nếu mất mạng hoàn toàn và chỉ muốn mở nhanh chế độ dự phòng.
+ENABLE_LIVE_GPU_MODELS = True
 MOUNT_GOOGLE_DRIVE = False  # Tùy chọn: Đặt True nếu muốn gắn Google Drive.
 
 os.environ["MPLBACKEND"] = "Agg"
@@ -43,7 +43,7 @@ def sh(*cmd):
 if shutil.which("nvidia-smi"):
     sh("nvidia-smi")
 else:
-    print("[Notice] Không phát hiện GPU CUDA -> Hệ thống sẽ chạy ở chế độ Cache chuẩn (<0.5s/mẫu).")
+    print("[Notice] Không phát hiện GPU CUDA -> Khi chạy trên giao diện, hệ thống sẽ tự động dùng chế độ Dự phòng.")
 
 if MOUNT_GOOGLE_DRIVE:
     try:
@@ -55,26 +55,30 @@ if MOUNT_GOOGLE_DRIVE:
     ),
     (
         "code",
-        '''# Ô 2. Đồng bộ mã nguồn & kiểm tra kho 15 mẫu COCO-A tuyển chọn
+        '''# Ô 2. Đồng bộ mã nguồn & kiểm tra danh mục 30 mẫu COCO-A chuẩn bị sẵn
 import importlib
 
 REPO_URL = "https://github.com/tbaouit/CS331.R11-Computer-Vision-Project.git"
 PROJECT = Path("/content/cs331") if Path("/content").is_dir() else Path.cwd()
 
 if Path("/content").is_dir():
-    if not (PROJECT / ".git").is_dir():
-        if PROJECT.exists():
-            shutil.rmtree(PROJECT)
-        sh("git", "clone", "--branch", "main", REPO_URL, str(PROJECT))
-    else:
-        sh("git", "-C", str(PROJECT), "fetch", "origin", "main")
-        sh("git", "-C", str(PROJECT), "reset", "--hard", "origin/main")
-    os.chdir(PROJECT)
+    try:
+        if not (PROJECT / ".git").is_dir():
+            if PROJECT.exists():
+                shutil.rmtree(PROJECT)
+            sh("git", "clone", "--branch", "main", REPO_URL, str(PROJECT))
+        else:
+            sh("git", "-C", str(PROJECT), "fetch", "origin", "main")
+            sh("git", "-C", str(PROJECT), "reset", "--hard", "origin/main")
+    except Exception as exc:
+        print(f"[Fallback Warning] Không kết nối được GitHub ({exc}) -> Tiếp tục dùng mã nguồn hiện có tại {PROJECT}.")
+    if PROJECT.is_dir():
+        os.chdir(PROJECT)
 
 if str(PROJECT) not in sys.path:
     sys.path.insert(0, str(PROJECT))
 
-# Xóa toàn bộ cache module cũ trong RAM để đảm bảo nạp đúng phiên bản mới nhất trên đĩa
+# Xóa cache module cũ trong RAM để đảm bảo nạp đúng phiên bản mới nhất trên đĩa
 for _k in list(sys.modules):
     if _k == "src" or _k.startswith(("src.", "ram", "groundingdino", "GroundingDINO")):
         sys.modules.pop(_k, None)
@@ -83,7 +87,7 @@ from src.demo.gradio_app import _ensure_clean_runtime_and_orjson, load_demo_cata
 
 _ensure_clean_runtime_and_orjson()
 catalog = load_demo_catalog()
-print(f"Đã nạp thành công {len(catalog)} mẫu COCO-A chuẩn từ: {PROJECT / 'demo_assets/cocoa_demo_15'}\\n")
+print(f"Đã chuẩn bị sẵn {len(catalog)} mẫu COCO-A tại: {PROJECT / 'demo_assets/cocoa_demo_15'}\\n")
 print(f"{'#':<4} {'Sample ID':<28} {'Lớp (c)':<14} {'Che khuất':<14} {'Ghi chú'}")
 print("-" * 95)
 for item in catalog:
@@ -93,54 +97,64 @@ for item in catalog:
     ),
     (
         "code",
-        '''# Ô 3. Cài đặt Gradio & Khởi tạo Single-Load Model Caching (Trực tiếp trên Python Colab, không trộn .venv-gpu)
+        '''# Ô 3. Cài đặt thư viện & nạp sẵn các mô hình GPU để chạy trực tiếp từ đầu (Có chịu lỗi khi rớt mạng)
 import importlib
 from src.demo.gradio_app import _ensure_clean_runtime_and_orjson
 
-# 1. Gỡ bỏ triệt để mọi đường dẫn .venv-gpu/site-packages khỏi sys.path và đảm bảo orjson hoạt động 100%
+# 1. Làm sạch sys.path (không trộn .venv-gpu) và đảm bảo orjson hoạt động 100%
 _ensure_clean_runtime_and_orjson()
 
-# 2. Cài đặt Gradio (chỉ cài thêm thư viện nặng khi ENABLE_LIVE_GPU_MODELS = True)
-if ENABLE_LIVE_GPU_MODELS:
-    sh(
-        sys.executable, "-m", "pip", "install", "-q",
-        "transformers==4.48.3", "diffusers==0.37.1",
-        "gradio>=4.44.0", "scikit-image", "Pillow", "numpy",
-        "lpips", "open_clip_torch", "segment-anything", "supervision==0.25.1",
-        "fairscale", "addict", "yapf", "easydict", "ftfy", "gdown", "omegaconf", "pycocotools", "timm"
-    )
-else:
-    sh(sys.executable, "-m", "pip", "install", "-q", "gradio>=4.44.0", "Pillow", "numpy")
+# 2. Cài đặt thư viện cho chế độ chạy trực tiếp GPU (hoặc cài tối thiểu nếu mất mạng)
+try:
+    if ENABLE_LIVE_GPU_MODELS:
+        sh(
+            sys.executable, "-m", "pip", "install", "-q",
+            "transformers==4.48.3", "diffusers==0.37.1",
+            "gradio>=4.44.0", "scikit-image", "Pillow", "numpy",
+            "lpips", "open_clip_torch", "segment-anything", "supervision==0.25.1",
+            "fairscale", "addict", "yapf", "easydict", "ftfy", "gdown", "omegaconf", "pycocotools", "timm"
+        )
+    else:
+        sh(sys.executable, "-m", "pip", "install", "-q", "gradio>=4.44.0", "Pillow", "numpy")
+except Exception as exc:
+    print(f"[Fallback Warning] Lỗi mạng khi cài gói phụ thuộc ({exc}) -> Thử cài gói tối thiểu cho Gradio...")
+    try:
+        sh(sys.executable, "-m", "pip", "install", "-q", "gradio>=4.44.0", "Pillow", "numpy")
+    except Exception as inner_exc:
+        print(f"[Notice] Giữ nguyên các gói sẵn có trong môi trường ({inner_exc}).")
+
 # Xóa cache transformers/diffusers cũ (5.x) trong RAM nếu Colab đã import sẵn trước đó
 for _k in list(sys.modules):
     if _k == "src" or _k.startswith(("src.", "transformers", "diffusers", "ram", "groundingdino", "GroundingDINO")):
         sys.modules.pop(_k, None)
 _ensure_clean_runtime_and_orjson()
 
+# 3. Tải mã nguồn mô hình nền tảng & trọng số GPU
 if ENABLE_LIVE_GPU_MODELS and sys.platform == "linux" and shutil.which("nvidia-smi"):
-    # Clone vendor repos (thuần Python) nếu chưa có
-    (PROJECT / "vendor").mkdir(exist_ok=True)
-    for v_name, v_url in (
-        ("Grounded-Segment-Anything", "https://github.com/IDEA-Research/Grounded-Segment-Anything.git"),
-        ("recognize-anything", "https://github.com/xinyu1205/recognize-anything.git"),
-        ("InstaOrder", "https://github.com/POSTECH-CVLab/InstaOrder.git"),
-        ("CLIP", "https://github.com/openai/CLIP.git"),
-    ):
-        v_dir = PROJECT / "vendor" / v_name
-        if not (v_dir / ".git").exists():
-            sh("git", "clone", "--depth", "1", v_url, str(v_dir))
-    for vpath in (
-        PROJECT / "vendor/InstaOrder",
-        PROJECT / "vendor/Grounded-Segment-Anything",
-        PROJECT / "vendor/Grounded-Segment-Anything/GroundingDINO",
-        PROJECT / "vendor/recognize-anything",
-        PROJECT / "vendor/CLIP",
-    ):
-        if vpath.is_dir() and str(vpath) not in sys.path:
-            sys.path.insert(0, str(vpath))
-    # Tải checkpoint vào ckpt/ nếu chưa có (tái sử dụng ngay nếu đã tải trước đó)
-    if not (PROJECT / "ckpt/sam_vit_h_4b8939.pth").is_file():
-        sh(sys.executable, "scripts/download_weights.py")
+    try:
+        (PROJECT / "vendor").mkdir(exist_ok=True)
+        for v_name, v_url in (
+            ("Grounded-Segment-Anything", "https://github.com/IDEA-Research/Grounded-Segment-Anything.git"),
+            ("recognize-anything", "https://github.com/xinyu1205/recognize-anything.git"),
+            ("InstaOrder", "https://github.com/POSTECH-CVLab/InstaOrder.git"),
+            ("CLIP", "https://github.com/openai/CLIP.git"),
+        ):
+            v_dir = PROJECT / "vendor" / v_name
+            if not (v_dir / ".git").exists():
+                sh("git", "clone", "--depth", "1", v_url, str(v_dir))
+        for vpath in (
+            PROJECT / "vendor/InstaOrder",
+            PROJECT / "vendor/Grounded-Segment-Anything",
+            PROJECT / "vendor/Grounded-Segment-Anything/GroundingDINO",
+            PROJECT / "vendor/recognize-anything",
+            PROJECT / "vendor/CLIP",
+        ):
+            if vpath.is_dir() and str(vpath) not in sys.path:
+                sys.path.insert(0, str(vpath))
+        if not (PROJECT / "ckpt/sam_vit_h_4b8939.pth").is_file():
+            sh(sys.executable, "scripts/download_weights.py")
+    except Exception as exc:
+        print(f"[Fallback Warning] Không tải đủ trọng số GPU do lỗi mạng ({exc}). Giao diện vẫn mở bình thường với chế độ Dự phòng.")
 
 for _k in list(sys.modules):
     if _k == "src" or _k.startswith(("src.", "ram", "groundingdino", "GroundingDINO")):
@@ -149,29 +163,29 @@ from src.demo.gradio_app import DemoRuntime
 
 RUNTIME = DemoRuntime()
 if ENABLE_LIVE_GPU_MODELS and RUNTIME.device == "cuda":
-    RUNTIME.preload_for_live_gpu(warm_metrics=True)
+    try:
+        RUNTIME.preload_for_live_gpu(warm_metrics=True)
+        print("[Ready] Đã nạp xong toàn bộ mô hình GPU! Sẵn sàng CHẠY TRỰC TIẾP TỪ ĐẦU cho cả 30 mẫu.")
+    except Exception as exc:
+        print(f"[Fallback Warning] Không thể nạp trước toàn bộ mô hình GPU ({type(exc).__name__}: {exc}).")
+        print("[Ready] Bạn vẫn có thể mở Ô 5 để chạy thử hoặc dùng nút « Xem kết quả chạy sẵn (Dự phòng) ».")
 else:
-    print("[Ready] DemoRuntime sẵn sàng ở chế độ Cache tức thì (15 mẫu COCO-A từ kq/).")
+    print(f"[Ready] DemoRuntime sẵn sàng ({len(RUNTIME.catalog)} mẫu chuẩn bị sẵn; hỗ trợ chế độ Dự phòng khi không có GPU).")
 ''',
     ),
     (
         "code",
-        '''# Ô 4. Kiểm tra nhanh luồng 5 bước (Sanity Check) trước khi mở giao diện
-from src.demo.gradio_app import format_sample_choice
-
-first_choice = format_sample_choice(RUNTIME.catalog[0])
-stream_steps = list(RUNTIME.run_comparison_stream(first_choice, seed=42, live_gpu=False))
-b_img, p_img, slider_pair, metrics_html, explain_html, summary_txt, iter_imgs, final_log = stream_steps[-1]
-
-print("=== TÓM TẮT TỰ ĐỘNG ===")
-print(summary_txt)
-print("\\n=== NHẬT KÝ THỰC THI (LIVE LOG) ===")
-print(final_log)
+        '''# Ô 4. Kiểm tra tính toàn vẹn của 30 mẫu đầu vào & dữ liệu dự phòng trước khi mở giao diện
+inp_check = RUNTIME.load_sample_inputs(RUNTIME.catalog[0])
+print(f"Tổng số mẫu chuẩn bị sẵn : {len(RUNTIME.catalog)} mẫu (10 Nhẹ + 10 TB + 10 Nặng)")
+print(f"Thiết bị thực thi hiện tại: {RUNTIME.device.upper()}")
+print(f"Mẫu mặc định #01          : {RUNTIME.catalog[0]['sample_id']} ({RUNTIME.catalog[0]['label']}) — shape={inp_check['input_rgb'].shape}")
+print("-> Chạy tiếp Ô 5 để mở giao diện Đen Trắng Hiện Đại và bấm « ▶ CHẠY TRỰC TIẾP TỪ ĐẦU (GPU) ».")
 ''',
     ),
     (
         "code",
-        '''# Ô 5. Khởi chạy Giao diện Gradio Blocks (Public Share Link + Inline Preview)
+        '''# Ô 5. Khởi chạy Giao diện Gradio Blocks (Theme Đen Trắng Hiện Đại • Mặc định chạy trực tiếp từ đầu)
 for _k in list(sys.modules):
     if _k.startswith("src.demo"):
         sys.modules.pop(_k, None)
@@ -181,7 +195,7 @@ _ensure_clean_runtime_and_orjson()
 if "RUNTIME" not in globals() or RUNTIME is None:
     RUNTIME = DemoRuntime()
 demo = build_demo_app(RUNTIME)
-# queue(max_size=5) đã được kích hoạt để khóa hàng đợi, tránh lỗi tràn VRAM khi bấm liên tiếp.
+# queue(max_size=5) khóa hàng đợi an toàn khi chạy trực tiếp trên GPU.
 demo.launch(
     share=True,
     inline=True,

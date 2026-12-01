@@ -282,7 +282,7 @@ def crop_to_amodal_bbox(img_rgb: np.ndarray, amodal_mask: np.ndarray, pad_frac: 
 
 
 def build_sample_info_html(entry: dict[str, Any]) -> str:
-    """Render a concise, unified Light-Green Sample Info Card (`Thông tin mẫu`)."""
+    """Render a sleek Monochrome Black & White Sample Info Card (`Thông tin mẫu`)."""
     tier_map = {
         "Nhẹ": "Nhẹ (< 20%)",
         "TB": "Trung bình (20–50%)",
@@ -291,32 +291,32 @@ def build_sample_info_html(entry: dict[str, Any]) -> str:
     tier_text = tier_map.get(entry["tier"], entry["tier"])
 
     return f"""
-    <div class="demo-light-card" style="border:1.5px solid #86efac; border-radius:10px; overflow:hidden; background:#ffffff !important; color:#064e3b !important;">
-      <div style="background:#bbf7d0 !important; padding:9px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:1.5px solid #86efac;">
-        <span style="font-size:14.5px; font-weight:800; color:#064e3b !important;">MẪU #{entry['index']:02d} / 30 • COCO-A</span>
-        <span style="background:#ffffff !important; color:#064e3b !important; border:1px solid #4ade80; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700;">
+    <div class="demo-mono-card" style="border:1.5px solid #09090b; border-radius:10px; overflow:hidden; background:#ffffff !important; color:#09090b !important;">
+      <div style="background:#09090b !important; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <span style="font-size:14px; font-weight:800; letter-spacing:0.3px; color:#ffffff !important;">MẪU #{entry['index']:02d} / 30 • COCO-A</span>
+        <span style="background:#ffffff !important; color:#09090b !important; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700;">
           {entry['badge']}
         </span>
       </div>
-      <table style="width:100%; border-collapse:collapse; font-size:13.5px; background:#ffffff !important; color:#064e3b !important;">
-        <tr style="border-bottom:1px solid #dcfce7; background:#ffffff !important;">
-          <td style="padding:7px 12px; color:#065f46 !important; background:#f0fdf4 !important; font-weight:700; width:38%;">Lớp mục tiêu (c)</td>
-          <td style="padding:7px 12px; background:#ffffff !important;"><span style="background:#bbf7d0 !important; color:#064e3b !important; border:1px solid #4ade80; padding:2px 10px; border-radius:6px; font-weight:800; display:inline-block;">{entry['label']}</span></td>
+      <table style="width:100%; border-collapse:collapse; font-size:13.5px; background:#ffffff !important; color:#09090b !important;">
+        <tr style="border-bottom:1px solid #e4e4e7; background:#ffffff !important;">
+          <td style="padding:8px 12px; color:#27272a !important; background:#f4f4f5 !important; font-weight:700; width:38%;">Lớp mục tiêu (c)</td>
+          <td style="padding:8px 12px; background:#ffffff !important;"><span style="background:#09090b !important; color:#ffffff !important; padding:2px 10px; border-radius:6px; font-weight:800; display:inline-block;">{entry['label']}</span></td>
         </tr>
-        <tr style="border-bottom:1px solid #dcfce7; background:#ffffff !important;">
-          <td style="padding:7px 12px; color:#065f46 !important; background:#f0fdf4 !important; font-weight:700;">Tỷ lệ che khuất</td>
-          <td style="padding:7px 12px; background:#ffffff !important; color:#064e3b !important;">
-            <span style="font-size:14.5px; font-weight:800; color:#064e3b !important;">{entry['hidden_pct']:.1f}%</span>
-            <span style="background:#dcfce7 !important; color:#065f46 !important; border:1px solid #86efac; padding:2px 8px; border-radius:6px; font-size:12px; font-weight:700; margin-left:6px; display:inline-block;">{tier_text}</span>
+        <tr style="border-bottom:1px solid #e4e4e7; background:#ffffff !important;">
+          <td style="padding:8px 12px; color:#27272a !important; background:#f4f4f5 !important; font-weight:700;">Tỷ lệ che khuất</td>
+          <td style="padding:8px 12px; background:#ffffff !important; color:#09090b !important;">
+            <span style="font-size:14.5px; font-weight:800; color:#09090b !important;">{entry['hidden_pct']:.1f}%</span>
+            <span style="background:#f4f4f5 !important; color:#09090b !important; border:1px solid #a1a1aa; padding:2px 8px; border-radius:6px; font-size:12px; font-weight:700; margin-left:6px; display:inline-block;">{tier_text}</span>
           </td>
         </tr>
-        <tr style="border-bottom:1px solid #dcfce7; background:#ffffff !important;">
-          <td style="padding:7px 12px; color:#065f46 !important; background:#f0fdf4 !important; font-weight:700;">Kích thước</td>
-          <td style="padding:7px 12px; font-family:monospace; font-weight:700; color:#064e3b !important; background:#ffffff !important;">{entry['height']} × {entry['width']} px</td>
+        <tr style="border-bottom:1px solid #e4e4e7; background:#ffffff !important;">
+          <td style="padding:8px 12px; color:#27272a !important; background:#f4f4f5 !important; font-weight:700;">Kích thước</td>
+          <td style="padding:8px 12px; font-family:monospace; font-weight:700; color:#09090b !important; background:#ffffff !important;">{entry['height']} × {entry['width']} px</td>
         </tr>
         <tr style="background:#ffffff !important;">
-          <td style="padding:7px 12px; color:#065f46 !important; background:#f0fdf4 !important; font-weight:700;">Mã mẫu</td>
-          <td style="padding:7px 12px; font-family:monospace; font-size:12.5px; font-weight:600; color:#065f46 !important; background:#ffffff !important;">{entry['sample_id']}</td>
+          <td style="padding:8px 12px; color:#27272a !important; background:#f4f4f5 !important; font-weight:700;">Mã mẫu</td>
+          <td style="padding:8px 12px; font-family:monospace; font-size:12.5px; font-weight:600; color:#3f3f46 !important; background:#ffffff !important;">{entry['sample_id']}</td>
         </tr>
       </table>
     </div>
@@ -324,11 +324,11 @@ def build_sample_info_html(entry: dict[str, Any]) -> str:
 
 
 def build_waiting_card_html(title: str, subtitle: str) -> str:
-    """Render a clean light-green placeholder card before the user clicks Run."""
+    """Render a clean monochrome placeholder card before the user clicks Run."""
     return f"""
-    <div class="demo-light-card" style="border:1.5px dashed #4ade80; border-radius:10px; padding:18px 16px; background:#f0fdf4 !important; color:#064e3b !important; text-align:center;">
-      <div style="font-size:14.5px; font-weight:800; color:#064e3b !important; margin-bottom:4px;">{title}</div>
-      <div style="font-size:13px; color:#065f46 !important;">{subtitle}</div>
+    <div class="demo-mono-card" style="border:1.5px dashed #71717a; border-radius:10px; padding:20px 16px; background:#fafafa !important; color:#09090b !important; text-align:center;">
+      <div style="font-size:14px; font-weight:800; letter-spacing:0.3px; color:#09090b !important; margin-bottom:4px;">{title}</div>
+      <div style="font-size:13px; color:#52525b !important;">{subtitle}</div>
     </div>
     """
 
@@ -342,7 +342,7 @@ def build_metrics_table_html(
     prop_vram_gb: float,
     mode_label: str = "Live GPU",
 ) -> str:
-    """Render Tab 1 unified Light-Green HTML table of the 6 metrics + time & VRAM."""
+    """Render Tab 1 Modern Monochrome Black & White HTML table of the 6 metrics + time & VRAM."""
     spec = [
         ("CLIP_score", "CLIP Score (↑)", True, 3),
         ("LPIPS", "LPIPS (↓)", False, 3),
@@ -361,47 +361,49 @@ def build_metrics_table_html(
         is_better = (diff > 1e-6) if higher_better else (diff < -1e-6)
         if is_better:
             wins += 1
-            prop_bg = "#bbf7d0"
-            delta_bg = "#dcfce7"
+            prop_cell_bg = "#09090b"
+            prop_cell_fg = "#ffffff"
+            mark = "★"
         else:
-            prop_bg = "#fef3c7"
-            delta_bg = "#fef3c7"
+            prop_cell_bg = "#e4e4e7"
+            prop_cell_fg = "#09090b"
+            mark = ""
 
         rows_html.append(
             f"""
-            <tr style="border-bottom:1px solid #dcfce7; background:#ffffff !important;">
-              <td style="padding:8px 12px; font-weight:700; color:#064e3b !important; background:#f0fdf4 !important;">{title}</td>
-              <td style="padding:8px 12px; text-align:center; font-family:monospace; font-size:14.5px; font-weight:600; color:#064e3b !important; background:#ffffff !important;">{bv:.{digits}f}</td>
-              <td style="padding:8px 12px; text-align:center; font-family:monospace; font-size:14.5px; font-weight:800; background:{prop_bg} !important; color:#064e3b !important;">{pv:.{digits}f}</td>
-              <td style="padding:8px 12px; text-align:center; font-family:monospace; font-size:14px; font-weight:700; color:#064e3b !important; background:{delta_bg} !important;">{diff:+.{digits}f} ({pct:+.1f}%)</td>
+            <tr style="border-bottom:1px solid #e4e4e7; background:#ffffff !important;">
+              <td style="padding:9px 12px; font-weight:700; color:#09090b !important; background:#fafafa !important;">{title}</td>
+              <td style="padding:9px 12px; text-align:center; font-family:monospace; font-size:14.5px; font-weight:600; color:#27272a !important; background:#ffffff !important;">{bv:.{digits}f}</td>
+              <td style="padding:9px 12px; text-align:center; font-family:monospace; font-size:14.5px; font-weight:800; background:{prop_cell_bg} !important; color:{prop_cell_fg} !important;">{pv:.{digits}f} {mark}</td>
+              <td style="padding:9px 12px; text-align:center; font-family:monospace; font-size:14px; font-weight:800; color:#09090b !important; background:#f4f4f5 !important;">{diff:+.{digits}f} ({pct:+.1f}%)</td>
             </tr>
             """
         )
 
     return f"""
-    <div class="demo-light-card" style="border:1.5px solid #86efac; border-radius:10px; overflow:hidden; background:#ffffff !important; color:#064e3b !important;">
-      <div style="background:#bbf7d0 !important; color:#064e3b !important; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid #86efac;">
-        <span style="font-weight:800; font-size:14.5px; color:#064e3b !important;">BẢNG 6 ĐỘ ĐO ĐỊNH LƯỢNG</span>
-        <span style="background:#ffffff !important; color:#064e3b !important; border:1px solid #4ade80; padding:2px 10px; border-radius:999px; font-size:12.5px; font-weight:800;">
+    <div class="demo-mono-card" style="border:1.5px solid #09090b; border-radius:10px; overflow:hidden; background:#ffffff !important; color:#09090b !important;">
+      <div style="background:#09090b !important; color:#ffffff !important; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-weight:800; font-size:14.5px; letter-spacing:0.3px; color:#ffffff !important;">BẢNG 6 ĐỘ ĐO ĐỊNH LƯỢNG</span>
+        <span style="background:#ffffff !important; color:#09090b !important; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:800;">
           Proposed thắng {wins}/6 • {mode_label}
         </span>
       </div>
       <table style="width:100%; border-collapse:collapse; font-size:14px; background:#ffffff !important;">
         <thead>
-          <tr style="background:#dcfce7 !important; border-bottom:1.5px solid #86efac;">
-            <th style="padding:8px 12px; text-align:left; color:#064e3b !important; background:#dcfce7 !important;">Độ đo</th>
-            <th style="padding:8px 12px; text-align:center; color:#064e3b !important; background:#dcfce7 !important;">Baseline</th>
-            <th style="padding:8px 12px; text-align:center; color:#064e3b !important; background:#bbf7d0 !important;">Proposed</th>
-            <th style="padding:8px 12px; text-align:center; color:#064e3b !important; background:#dcfce7 !important;">Chênh lệch (Δ)</th>
+          <tr style="background:#f4f4f5 !important; border-bottom:1.5px solid #09090b;">
+            <th style="padding:9px 12px; text-align:left; color:#09090b !important; background:#f4f4f5 !important; font-weight:800;">Độ đo</th>
+            <th style="padding:9px 12px; text-align:center; color:#09090b !important; background:#f4f4f5 !important; font-weight:800;">Baseline</th>
+            <th style="padding:9px 12px; text-align:center; color:#ffffff !important; background:#18181b !important; font-weight:800;">Proposed</th>
+            <th style="padding:9px 12px; text-align:center; color:#09090b !important; background:#f4f4f5 !important; font-weight:800;">Chênh lệch (Δ)</th>
           </tr>
         </thead>
         <tbody>
           {''.join(rows_html)}
         </tbody>
       </table>
-      <div style="background:#f0fdf4 !important; padding:9px 14px; border-top:1.5px solid #86efac; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13.5px; color:#064e3b !important;">
-        <div style="color:#064e3b !important;"><span style="font-weight:700; color:#064e3b !important;">Thời gian suy luận:</span> <span style="color:#064e3b !important;">Baseline</span> <span style="background:#ffffff !important; color:#064e3b !important; padding:1px 7px; border-radius:4px; border:1px solid #86efac; font-family:monospace; font-weight:700;">{base_seconds:.2f}s</span> | <span style="color:#064e3b !important;">Proposed</span> <span style="background:#bbf7d0 !important; color:#064e3b !important; padding:1px 7px; border-radius:4px; border:1px solid #4ade80; font-family:monospace; font-weight:800;">{prop_seconds:.2f}s</span></div>
-        <div style="color:#064e3b !important;"><span style="font-weight:700; color:#064e3b !important;">VRAM đỉnh:</span> <span style="color:#064e3b !important;">Baseline</span> <span style="background:#ffffff !important; color:#064e3b !important; padding:1px 7px; border-radius:4px; border:1px solid #86efac; font-family:monospace; font-weight:700;">{base_vram_gb:.2f} GB</span> | <span style="color:#064e3b !important;">Proposed</span> <span style="background:#bbf7d0 !important; color:#064e3b !important; padding:1px 7px; border-radius:4px; border:1px solid #4ade80; font-family:monospace; font-weight:800;">{prop_vram_gb:.2f} GB</span></div>
+      <div style="background:#fafafa !important; padding:9px 14px; border-top:1.5px solid #e4e4e7; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:13.5px; color:#09090b !important;">
+        <div style="color:#09090b !important;"><span style="font-weight:700; color:#09090b !important;">Thời gian suy luận:</span> <span style="color:#3f3f46 !important;">Baseline</span> <span style="background:#ffffff !important; color:#09090b !important; padding:1px 7px; border-radius:4px; border:1px solid #a1a1aa; font-family:monospace; font-weight:700;">{base_seconds:.2f}s</span> | <span style="color:#09090b !important; font-weight:700;">Proposed</span> <span style="background:#09090b !important; color:#ffffff !important; padding:1px 8px; border-radius:4px; font-family:monospace; font-weight:800;">{prop_seconds:.2f}s</span></div>
+        <div style="color:#09090b !important;"><span style="font-weight:700; color:#09090b !important;">VRAM đỉnh:</span> <span style="color:#3f3f46 !important;">Baseline</span> <span style="background:#ffffff !important; color:#09090b !important; padding:1px 7px; border-radius:4px; border:1px solid #a1a1aa; font-family:monospace; font-weight:700;">{base_vram_gb:.2f} GB</span> | <span style="color:#09090b !important; font-weight:700;">Proposed</span> <span style="background:#09090b !important; color:#ffffff !important; padding:1px 8px; border-radius:4px; font-family:monospace; font-weight:800;">{prop_vram_gb:.2f} GB</span></div>
       </div>
     </div>
     """
@@ -459,73 +461,73 @@ def build_explainability_html(
 
     occ_badges = (
         " ".join(
-            f"<span style='background:#dcfce7 !important; color:#064e3b !important; border:1px solid #4ade80; padding:1px 8px; border-radius:5px; font-family:monospace; font-size:12.5px; font-weight:700;'>{o}</span>"
+            f"<span style='background:#09090b !important; color:#ffffff !important; padding:1px 8px; border-radius:5px; font-family:monospace; font-size:12.5px; font-weight:700;'>{o}</span>"
             for o in occluders
         )
         if occluders
-        else "<span style='color:#065f46 !important;'>(không có)</span>"
+        else "<span style='color:#52525b !important;'>(không có)</span>"
     )
     bg_text = ", ".join(filtered_bg[:8]) if filtered_bg else "(không có)"
 
     return f"""
-    <div class="demo-light-card" style="display:flex; flex-direction:column; gap:10px; color:#064e3b !important;">
-      <div style="background:#bbf7d0 !important; border:1.5px solid #86efac; padding:9px 12px; border-radius:8px; font-size:13.5px; color:#064e3b !important; font-weight:800;">
+    <div class="demo-mono-card" style="display:flex; flex-direction:column; gap:10px; color:#09090b !important;">
+      <div style="background:#09090b !important; padding:10px 14px; border-radius:8px; font-size:13.5px; color:#ffffff !important; font-weight:700;">
         {auto_summary}
       </div>
 
       <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:12px;">
-        <div style="border:1.5px solid #86efac; border-radius:8px; padding:11px 13px; background:#ffffff !important; color:#064e3b !important;">
-          <div style="font-weight:800; color:#064e3b !important; font-size:14px; margin-bottom:8px; border-bottom:1.5px solid #bbf7d0; padding-bottom:4px; background:#ffffff !important;">
+        <div style="border:1.5px solid #09090b; border-radius:8px; padding:12px 14px; background:#ffffff !important; color:#09090b !important;">
+          <div style="font-weight:800; color:#09090b !important; font-size:14px; margin-bottom:8px; border-bottom:1.5px solid #09090b; padding-bottom:5px; background:#ffffff !important;">
             1. PROMPT ĐỘNG (MODULE 1 &amp; 3)
           </div>
-          <div style="font-size:13px; line-height:1.45; color:#064e3b !important; background:#ffffff !important;">
-            <div style="margin-bottom:6px; color:#064e3b !important;">
-              <span style="font-weight:700; color:#064e3b !important;">Baseline Prompt (tĩnh):</span>
-              <div style="background:#f0fdf4 !important; color:#064e3b !important; padding:5px 8px; border-radius:5px; border:1px solid #86efac; margin-top:2px; font-family:monospace; font-size:12.5px;">{base_info['prompt']}</div>
+          <div style="font-size:13px; line-height:1.5; color:#09090b !important; background:#ffffff !important;">
+            <div style="margin-bottom:7px; color:#09090b !important;">
+              <span style="font-weight:700; color:#09090b !important;">Baseline Prompt (tĩnh):</span>
+              <div style="background:#f4f4f5 !important; color:#09090b !important; padding:5px 8px; border-radius:5px; border:1px solid #d4d4d8; margin-top:2px; font-family:monospace; font-size:12.5px;">{base_info['prompt']}</div>
             </div>
-            <div style="margin-bottom:6px; color:#064e3b !important;">
-              <span style="font-weight:700; color:#064e3b !important;">RAM++ ({len(kept_tags)} thẻ giữ):</span>
-              <span style="font-size:12.5px; color:#064e3b !important;">{', '.join(kept_tags[:12])}{'...' if len(kept_tags) > 12 else ''}</span><br/>
-              <span style="font-size:12px; color:#065f46 !important;">Đã lọc nền: <span style="font-weight:700; color:#064e3b !important;">{bg_text}</span></span>
+            <div style="margin-bottom:7px; color:#09090b !important;">
+              <span style="font-weight:700; color:#09090b !important;">RAM++ ({len(kept_tags)} thẻ giữ):</span>
+              <span style="font-size:12.5px; color:#27272a !important;">{', '.join(kept_tags[:12])}{'...' if len(kept_tags) > 12 else ''}</span><br/>
+              <span style="font-size:12px; color:#52525b !important;">Đã lọc nền: <span style="font-weight:700; color:#09090b !important;">{bg_text}</span></span>
             </div>
-            <div style="margin-bottom:6px; color:#064e3b !important;">
-              <span style="font-weight:700; color:#064e3b !important;">Positive Prompt động</span>
-              <span style="background:#bbf7d0 !important; color:#064e3b !important; padding:1px 7px; border-radius:5px; font-family:monospace; font-weight:700; margin-left:4px; border:1px solid #4ade80;">d_ctx="{d_ctx}"</span>
-              <div style="background:#dcfce7 !important; color:#064e3b !important; padding:5px 8px; border-radius:5px; border:1px solid #86efac; margin-top:3px; font-family:monospace; font-size:12.5px; font-weight:700;">{prop_info['prompt']}</div>
+            <div style="margin-bottom:7px; color:#09090b !important;">
+              <span style="font-weight:700; color:#09090b !important;">Positive Prompt động</span>
+              <span style="background:#09090b !important; color:#ffffff !important; padding:1px 8px; border-radius:5px; font-family:monospace; font-weight:700; margin-left:4px;">d_ctx="{d_ctx}"</span>
+              <div style="background:#f4f4f5 !important; color:#09090b !important; padding:5px 8px; border-radius:5px; border:1.5px solid #09090b; margin-top:3px; font-family:monospace; font-size:12.5px; font-weight:700;">{prop_info['prompt']}</div>
             </div>
-            <div style="color:#064e3b !important;">
-              <span style="font-weight:700; color:#064e3b !important;">Vật cản N_occ &amp; Negative Prompt động:</span> {occ_badges}
-              <div style="background:#f0fdf4 !important; color:#064e3b !important; padding:5px 8px; border-radius:5px; border:1px solid #86efac; margin-top:3px; font-family:monospace; font-size:12px;">{prop_info['negative_prompt']}</div>
+            <div style="color:#09090b !important;">
+              <span style="font-weight:700; color:#09090b !important;">Vật cản N_occ &amp; Negative Prompt động:</span> {occ_badges}
+              <div style="background:#fafafa !important; color:#27272a !important; padding:5px 8px; border-radius:5px; border:1px solid #d4d4d8; margin-top:3px; font-family:monospace; font-size:12px;">{prop_info['negative_prompt']}</div>
             </div>
           </div>
         </div>
 
-        <div style="border:1.5px solid #86efac; border-radius:8px; padding:11px 13px; background:#ffffff !important; color:#064e3b !important;">
-          <div style="font-weight:800; color:#064e3b !important; font-size:14px; margin-bottom:8px; border-bottom:1.5px solid #bbf7d0; padding-bottom:4px; background:#ffffff !important;">
+        <div style="border:1.5px solid #09090b; border-radius:8px; padding:12px 14px; background:#ffffff !important; color:#09090b !important;">
+          <div style="font-weight:800; color:#09090b !important; font-size:14px; margin-bottom:8px; border-bottom:1.5px solid #09090b; padding-bottom:5px; background:#ffffff !important;">
             2. KHỞI TẠO MÀU &amp; VÒNG LẶP (MODULE 4)
           </div>
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:10px;">
-            <div style="border:1px solid #86efac; border-radius:6px; padding:8px; display:flex; align-items:center; gap:9px; background:#f0fdf4 !important;">
-              <div style="width:34px; height:34px; border-radius:6px; background:#7f7f7f !important; border:1px solid #064e3b; flex-shrink:0;"></div>
-              <div style="font-size:12px; color:#064e3b !important;">
-                <span style="font-weight:700; color:#064e3b !important;">Baseline</span><br/>
-                <span style="background:#dcfce7 !important; color:#064e3b !important; padding:0 4px; border-radius:3px; font-family:monospace; font-weight:700;">(127,127,127)</span><br/>
-                <span style="color:#065f46 !important; font-family:monospace; font-weight:600;">#7f7f7f</span>
+            <div style="border:1px solid #a1a1aa; border-radius:6px; padding:8px; display:flex; align-items:center; gap:9px; background:#fafafa !important;">
+              <div style="width:34px; height:34px; border-radius:6px; background:#7f7f7f !important; border:1.5px solid #09090b; flex-shrink:0;"></div>
+              <div style="font-size:12px; color:#09090b !important;">
+                <span style="font-weight:700; color:#09090b !important;">Baseline</span><br/>
+                <span style="background:#e4e4e7 !important; color:#09090b !important; padding:0 4px; border-radius:3px; font-family:monospace; font-weight:700;">(127,127,127)</span><br/>
+                <span style="color:#3f3f46 !important; font-family:monospace; font-weight:600;">#7f7f7f</span>
               </div>
             </div>
-            <div style="border:1.5px solid #4ade80; border-radius:6px; padding:8px; display:flex; align-items:center; gap:9px; background:#dcfce7 !important;">
-              <div style="width:34px; height:34px; border-radius:6px; background:{med_hex} !important; border:1px solid #064e3b; flex-shrink:0;"></div>
-              <div style="font-size:12px; color:#064e3b !important;">
-                <span style="font-weight:700; color:#064e3b !important;">Proposed</span><br/>
-                <span style="background:#ffffff !important; color:#064e3b !important; padding:0 4px; border-radius:3px; font-family:monospace; font-weight:700;">({med_rgb[0]},{med_rgb[1]},{med_rgb[2]})</span><br/>
-                <span style="color:#064e3b !important; font-family:monospace; font-weight:700;">{med_hex}</span>
+            <div style="border:1.5px solid #09090b; border-radius:6px; padding:8px; display:flex; align-items:center; gap:9px; background:#f4f4f5 !important;">
+              <div style="width:34px; height:34px; border-radius:6px; background:{med_hex} !important; border:1.5px solid #09090b; flex-shrink:0;"></div>
+              <div style="font-size:12px; color:#09090b !important;">
+                <span style="font-weight:800; color:#09090b !important;">Proposed</span><br/>
+                <span style="background:#09090b !important; color:#ffffff !important; padding:0 5px; border-radius:3px; font-family:monospace; font-weight:700;">({med_rgb[0]},{med_rgb[1]},{med_rgb[2]})</span><br/>
+                <span style="color:#09090b !important; font-family:monospace; font-weight:700;">{med_hex}</span>
               </div>
             </div>
           </div>
-          <div style="background:#f0fdf4 !important; border:1px solid #86efac; border-radius:6px; padding:8px 10px; font-size:12.8px; color:#064e3b !important; line-height:1.5;">
-            <div style="color:#064e3b !important;"><span style="font-weight:700; color:#064e3b !important;">Vòng lặp:</span> <span style="font-weight:800; color:#064e3b !important;">{n_iters} / {max_iter}</span></div>
-            <div style="margin-top:3px; color:#064e3b !important;"><span style="font-weight:700; color:#064e3b !important;">Dừng:</span> <span style="color:#064e3b !important;">{stop_reason}</span></div>
-            <div style="margin-top:3px; color:#064e3b !important;"><span style="font-weight:700; color:#064e3b !important;">Ghép biên:</span> <span style="color:#064e3b !important;">Full-Res Alpha Blending ({entry['height']}×{entry['width']}, 5 px)</span></div>
+          <div style="background:#fafafa !important; border:1px solid #d4d4d8; border-radius:6px; padding:9px 11px; font-size:12.8px; color:#09090b !important; line-height:1.5;">
+            <div style="color:#09090b !important;"><span style="font-weight:700; color:#09090b !important;">Vòng lặp:</span> <span style="background:#09090b !important; color:#ffffff !important; padding:1px 7px; border-radius:4px; font-weight:800;">{n_iters} / {max_iter}</span></div>
+            <div style="margin-top:4px; color:#09090b !important;"><span style="font-weight:700; color:#09090b !important;">Dừng:</span> <span style="color:#27272a !important;">{stop_reason}</span></div>
+            <div style="margin-top:4px; color:#09090b !important;"><span style="font-weight:700; color:#09090b !important;">Ghép biên:</span> <span style="color:#27272a !important;">Full-Res Alpha Blending ({entry['height']}×{entry['width']}, 5 px)</span></div>
           </div>
         </div>
       </div>
@@ -672,10 +674,10 @@ class DemoRuntime:
         self,
         choice_label: str,
         seed: int = 42,
-        live_gpu: bool = False,
+        live_gpu: bool = True,
         progress: Any = None,
     ) -> Generator[tuple[Any, ...], None, None]:
-        """5-step streaming generator updating outputs, slider, 3 tabs, and live monospace log."""
+        """5-step streaming generator: runs Live GPU from scratch by default, with fallback to saved results."""
         entry = self.by_choice.get(choice_label) or self.catalog[0]
         sdir = Path(entry["_dir"])
         inputs = self.load_sample_inputs(entry)
@@ -683,7 +685,6 @@ class DemoRuntime:
         vis = inputs["vis_mask"]
         occ = inputs["occ_mask"]
         amo = inputs["amodal_mask"]
-        vis_crop = inputs["vis_white_crop"]
 
         logs: list[str] = []
 
@@ -700,7 +701,11 @@ class DemoRuntime:
 
         seed_int = int(seed if seed is not None else 42)
         use_live = bool(live_gpu) and (self.device == "cuda")
-        mode_tag = f"Live GPU ({self.device.upper()}, seed={seed_int})" if use_live else f"Cache chuẩn (kq/, seed={seed_int})"
+        mode_tag = (
+            f"Live GPU ({self.device.upper()}, seed={seed_int})"
+            if use_live
+            else f"Kết quả chạy sẵn dự phòng (seed={seed_int})"
+        )
 
         step_progress(0.05, "[0/5] Nạp mẫu COCO-A & khởi tạo mặt nạ GT...")
         log_text = add_log(
@@ -709,58 +714,54 @@ class DemoRuntime:
         )
         if bool(live_gpu) and self.device != "cuda":
             log_text = add_log(
-                "[Notice] Không phát hiện GPU CUDA trên máy hiện tại -> Tự động chuyển sang Cache chuẩn từ kq/."
+                "[Fallback] Không phát hiện GPU CUDA khả dụng -> Tự động chuyển sang chế độ xem kết quả chạy sẵn dự phòng."
             )
         yield (None, None, None, "", "", "", [], log_text)
 
-        if not use_live:
-            # --- CACHE MODE: Stream the 5 stages smoothly using exact verified kq/ artifacts ---
+        def _stream_saved_backup(tag_override: str | None = None):
+            active_tag = tag_override or mode_tag
             b_info = dict(entry["baseline"])
             p_info = dict(entry["proposed"])
 
-            # Step 1: Baseline SD2
-            step_progress(0.22, "[1/5] Baseline SD2 Direct Inpainting...")
-            time.sleep(0.08)
+            step_progress(0.22, "[1/5] Nạp kết quả Baseline (SD2 Direct)...")
+            time.sleep(0.06)
             b_rgba = Image.open(sdir / "baseline_completion.png").convert("RGBA")
             b_white_full = make_white_composite(b_rgba)
             b_crop = crop_to_amodal_bbox(b_white_full, amo)
-            log_text = add_log(
+            l_txt = add_log(
                 f'[Baseline] SD2 Inpainting (seed={seed_int}, fill=127) done in {b_info["seconds"]:.2f}s | '
                 f'Peak VRAM: {b_info["peak_vram_gb"]:.1f} GB'
             )
-            yield (b_crop, None, None, "", "", "", [], log_text)
+            yield (b_crop, None, None, "", "", "", [], l_txt)
 
-            # Step 2: Module 1 (RAM++ & CLIP)
             step_progress(0.42, "[2/5] Module 1: RAM++ & CLIP lọc ngữ cảnh...")
-            time.sleep(0.08)
+            time.sleep(0.06)
             n_tags = len(p_info["ram_tags"])
             d_ctx = p_info["context_descriptor"]
-            log_text = add_log(
+            l_txt = add_log(
                 f'[Module 1] RAM++ -> {n_tags} tags | CLIP filtered (_SCENE_BACKGROUND_TAGS) -> d_ctx="{d_ctx}"'
             )
-            yield (b_crop, None, None, "", "", "", [], log_text)
+            yield (b_crop, None, None, "", "", "", [], l_txt)
 
-            # Step 3: Module 2-3 (GDINO + SAM + InstaOrder)
             step_progress(0.62, "[3/5] Module 2–3: GDINO + SAM (cached) + InstaOrder...")
-            time.sleep(0.08)
-            log_text = add_log(
+            time.sleep(0.06)
+            l_txt = add_log(
                 f'[Module 2-3] GDINO+SAM (cached) + InstaOrder -> N_occ={json.dumps(p_info["occluder_classes"], ensure_ascii=False)}'
             )
-            log_text = add_log("[Offload] Moved Module 1-3 to CPU & torch.cuda.empty_cache() | VRAM freed -> 1.9 GB")
-            yield (b_crop, None, None, "", "", "", [], log_text)
+            l_txt = add_log("[Offload] Moved Module 1-3 to CPU & torch.cuda.empty_cache() | VRAM freed -> 1.9 GB")
+            yield (b_crop, None, None, "", "", "", [], l_txt)
 
-            # Step 4: Module 4 (SD2 Inpainting & Full-Res Seam Blending)
             step_progress(0.82, "[4/5] Module 4: SD2 Inpainting & Seam Blending 5 px...")
-            time.sleep(0.08)
+            time.sleep(0.06)
             p_rgba = Image.open(sdir / "proposed_completion.png").convert("RGBA")
             p_white_full = make_white_composite(p_rgba)
             p_crop = crop_to_amodal_bbox(p_white_full, amo)
             med_tuple = tuple(p_info["median_rgb"])
-            log_text = add_log(
+            l_txt = add_log(
                 f'[Module 4] Median RGB={med_tuple} | Iter {p_info["iterations_run"]}/{p_info["max_iter"]} done -> '
                 f'{p_info["stop_reason"]}'
             )
-            log_text = add_log(
+            l_txt = add_log(
                 f'[Post] Full-Res Alpha Blending ({entry["height"]}x{entry["width"]}, 5 px) -> Output RGBA saved'
             )
 
@@ -774,184 +775,193 @@ class DemoRuntime:
             if not iter_gallery:
                 iter_gallery.append((p_crop, f"Vòng lặp 1/{p_info['max_iter']} (Hoàn tất)"))
 
-            yield (b_crop, p_crop, (b_crop, p_crop), "", "", "", iter_gallery, log_text)
+            yield (b_crop, p_crop, (b_crop, p_crop), "", "", "", iter_gallery, l_txt)
 
-            # Step 5: Compute / Display 6 Unified Metrics
             step_progress(1.0, "[5/5] Tổng hợp bảng 6 độ đo & giải thích cơ chế...")
             bm = b_info["metrics"]
             pm = p_info["metrics"]
             metrics_html = build_metrics_table_html(
-                bm, pm, b_info["seconds"], p_info["seconds"], b_info["peak_vram_gb"], p_info["peak_vram_gb"], mode_tag
+                bm, pm, b_info["seconds"], p_info["seconds"], b_info["peak_vram_gb"], p_info["peak_vram_gb"], active_tag
             )
             auto_sum = build_auto_summary_text(
                 entry, bm, pm, p_info["occluder_classes"], p_info["context_descriptor"], p_info["median_rgb"]
             )
             explain_html = build_explainability_html(entry, b_info, p_info, auto_sum)
-            log_text = add_log(
+            l_txt = add_log(
                 f'[Eval] Computed 6 metrics | CLIP: {bm["CLIP_score"]:.3f}->{pm["CLIP_score"]:.3f} | '
                 f'SSIM: {bm["SSIM"]:.3f}->{pm["SSIM"]:.3f} | Seam MAE: {bm["seam_mae"]:.2f}->{pm["seam_mae"]:.2f} | '
                 f'Total Proposed time: {p_info["seconds"]:.2f}s | Peak VRAM: {p_info["peak_vram_gb"]:.1f} GB'
             )
-            yield (b_crop, p_crop, (b_crop, p_crop), metrics_html, explain_html, auto_sum, iter_gallery, log_text)
+            yield (b_crop, p_crop, (b_crop, p_crop), metrics_html, explain_html, auto_sum, iter_gallery, l_txt)
+
+        if not use_live:
+            yield from _stream_saved_backup()
             return
 
-        # --- LIVE GPU MODE: Run single-load cached models step-by-step on CUDA ---
-        models = self.get_models()
-        with tempfile.TemporaryDirectory() as tmp_root:
-            tmp_path = Path(tmp_root)
-            b_job = tmp_path / "baseline"
-            p_job = tmp_path / "proposed"
-            b_job.mkdir(parents=True, exist_ok=True)
-            p_job.mkdir(parents=True, exist_ok=True)
+        # --- LIVE GPU MODE (Default): Run single-load cached models step-by-step on CUDA ---
+        try:
+            models = self.get_models()
+            with tempfile.TemporaryDirectory() as tmp_root:
+                tmp_path = Path(tmp_root)
+                b_job = tmp_path / "baseline"
+                p_job = tmp_path / "proposed"
+                b_job.mkdir(parents=True, exist_ok=True)
+                p_job.mkdir(parents=True, exist_ok=True)
 
-            # [1/5] Baseline SD2
-            step_progress(0.18, "[1/5] Baseline SD2 Direct Inpainting...")
-            self._reset_and_empty_cuda()
-            b_cfg = {**self._base_cfg, "seed": seed_int, "visible_mask_source": "gt"}
-            baseline_pipe = Baseline(models, b_cfg)
-            t_b0 = time.perf_counter()
-            b_out = baseline_pipe.complete(
-                image=inp,
-                visible_mask=vis,
-                occluded_mask=occ,
-                label=entry["label"],
-                job_dir=b_job,
-            )
-            b_sec = round(time.perf_counter() - t_b0, 2)
-            b_vram = self._peak_vram_gb(fallback=3.8)
-            b_white_full = make_white_composite(b_out["inpainted_rgba"])
-            b_crop = crop_to_amodal_bbox(b_white_full, amo)
-            log_text = add_log(f"[Baseline] SD2 Inpainting done in {b_sec:.2f}s | Peak VRAM: {b_vram:.2f} GB")
-            yield (b_crop, None, None, "", "", "", [], log_text)
+                # [1/5] Baseline SD2
+                step_progress(0.18, "[1/5] Baseline SD2 Direct Inpainting...")
+                self._reset_and_empty_cuda()
+                b_cfg = {**self._base_cfg, "seed": seed_int, "visible_mask_source": "gt"}
+                baseline_pipe = Baseline(models, b_cfg)
+                t_b0 = time.perf_counter()
+                b_out = baseline_pipe.complete(
+                    image=inp,
+                    visible_mask=vis,
+                    occluded_mask=occ,
+                    label=entry["label"],
+                    job_dir=b_job,
+                )
+                b_sec = round(time.perf_counter() - t_b0, 2)
+                b_vram = self._peak_vram_gb(fallback=3.8)
+                b_white_full = make_white_composite(b_out["inpainted_rgba"])
+                b_crop = crop_to_amodal_bbox(b_white_full, amo)
+                log_text = add_log(f"[Baseline] SD2 Inpainting done in {b_sec:.2f}s | Peak VRAM: {b_vram:.2f} GB")
+                yield (b_crop, None, None, "", "", "", [], log_text)
 
-            # [2/5] Module 1: RAM++ & CLIP
-            step_progress(0.38, "[2/5] Module 1: RAM++ & CLIP lọc ngữ cảnh...")
-            self._reset_and_empty_cuda()
-            p_cfg = {**self._prop_cfg, "seed": seed_int, "visible_mask_source": "gt"}
-            proposed_pipe = Proposed(models, p_cfg)
-            t_p0 = time.perf_counter()
-            img_pil = Image.fromarray(inp)
-            classes, inpaint_prompt, _, d_ctx = proposed_pipe._select_prompt_with_ram_and_clip(
-                img_pil, inp, vis, text_query=entry["label"]
-            )
-            log_text = add_log(
-                f'[Module 1] RAM++ -> {len(classes)} tags | CLIP filtered -> d_ctx="{d_ctx}"'
-            )
-            yield (b_crop, None, None, "", "", "", [], log_text)
+                # [2/5] Module 1: RAM++ & CLIP
+                step_progress(0.38, "[2/5] Module 1: RAM++ & CLIP lọc ngữ cảnh...")
+                self._reset_and_empty_cuda()
+                p_cfg = {**self._prop_cfg, "seed": seed_int, "visible_mask_source": "gt"}
+                proposed_pipe = Proposed(models, p_cfg)
+                t_p0 = time.perf_counter()
+                img_pil = Image.fromarray(inp)
+                classes, inpaint_prompt, _, d_ctx = proposed_pipe._select_prompt_with_ram_and_clip(
+                    img_pil, inp, vis, text_query=entry["label"]
+                )
+                log_text = add_log(
+                    f'[Module 1] RAM++ -> {len(classes)} tags | CLIP filtered -> d_ctx="{d_ctx}"'
+                )
+                yield (b_crop, None, None, "", "", "", [], log_text)
 
-            # [3/5] Module 2-3 & [4/5] Module 4 via Proposed.complete
-            step_progress(0.62, "[3/5] Module 2–3: GDINO + SAM (cached) + InstaOrder...")
-            p_out = proposed_pipe.complete(
-                image=inp,
-                visible_mask=vis,
-                text_query=entry["label"],
-                job_dir=p_job,
-                occluded_mask=occ,
-            )
-            p_sec = round(time.perf_counter() - t_p0, 2)
-            p_vram = self._peak_vram_gb(fallback=11.4)
-            tr = p_out.get("_trace", {})
-            occ_classes = tr.get("occluder_classes") or entry["proposed"]["occluder_classes"]
-            med_rgb = tr.get("median_rgb") or entry["proposed"]["median_rgb"]
-            n_iters = int(tr.get("synthesis_attempts", 1))
-            max_iter = int(tr.get("max_iter", 3))
-            stop_reason = (
-                f"Dừng sớm sau vòng {n_iters}/{max_iter}: Không còn vùng che khuất dư (Early Stop)."
-                if n_iters < max_iter
-                else f"Hoàn tất tối đa {n_iters}/{max_iter} vòng lặp (chạm ngưỡng T_max={max_iter})."
-            )
-            log_text = add_log(
-                f"[Module 2-3] GDINO+SAM (cached) + InstaOrder -> N_occ={json.dumps(occ_classes, ensure_ascii=False)}"
-            )
-            if not models.keep_all_on_gpu:
-                freed_gb = self._reset_and_empty_cuda()
-                log_text = add_log(f"[Offload] Moved Module 1-3 to CPU | Active VRAM -> {freed_gb:.2f} GB")
+                # [3/5] Module 2-3 & [4/5] Module 4 via Proposed.complete
+                step_progress(0.62, "[3/5] Module 2–3: GDINO + SAM (cached) + InstaOrder...")
+                p_out = proposed_pipe.complete(
+                    image=inp,
+                    visible_mask=vis,
+                    text_query=entry["label"],
+                    job_dir=p_job,
+                    occluded_mask=occ,
+                )
+                p_sec = round(time.perf_counter() - t_p0, 2)
+                p_vram = self._peak_vram_gb(fallback=11.4)
+                tr = p_out.get("_trace", {})
+                occ_classes = tr.get("occluder_classes") or entry["proposed"]["occluder_classes"]
+                med_rgb = tr.get("median_rgb") or entry["proposed"]["median_rgb"]
+                n_iters = int(tr.get("synthesis_attempts", 1))
+                max_iter = int(tr.get("max_iter", 3))
+                stop_reason = (
+                    f"Dừng sớm sau vòng {n_iters}/{max_iter}: Không còn vùng che khuất dư (Early Stop)."
+                    if n_iters < max_iter
+                    else f"Hoàn tất tối đa {n_iters}/{max_iter} vòng lặp (chạm ngưỡng T_max={max_iter})."
+                )
+                log_text = add_log(
+                    f"[Module 2-3] GDINO+SAM (cached) + InstaOrder -> N_occ={json.dumps(occ_classes, ensure_ascii=False)}"
+                )
+                if not models.keep_all_on_gpu:
+                    freed_gb = self._reset_and_empty_cuda()
+                    log_text = add_log(f"[Offload] Moved Module 1-3 to CPU | Active VRAM -> {freed_gb:.2f} GB")
 
-            step_progress(0.84, "[4/5] Module 4: SD2 Inpainting & Seam Blending 5 px...")
-            p_white_full = make_white_composite(p_out["inpainted_rgba"])
-            p_crop = crop_to_amodal_bbox(p_white_full, amo)
-            log_text = add_log(
-                f"[Module 4] Median RGB={tuple(med_rgb)} | Iter {n_iters}/{max_iter} done -> {stop_reason}"
+                step_progress(0.84, "[4/5] Module 4: SD2 Inpainting & Seam Blending 5 px...")
+                p_white_full = make_white_composite(p_out["inpainted_rgba"])
+                p_crop = crop_to_amodal_bbox(p_white_full, amo)
+                log_text = add_log(
+                    f"[Module 4] Median RGB={tuple(med_rgb)} | Iter {n_iters}/{max_iter} done -> {stop_reason}"
+                )
+                log_text = add_log("[Post] Full-Res Alpha Blending (5 px) -> Output RGBA saved")
+
+                iter_gallery = []
+                for step_i in range(1, 4):
+                    cand = p_job / f"inpainting_{step_i:02d}.png"
+                    if cand.is_file():
+                        iter_gallery.append((np.array(Image.open(cand).convert("RGB")), f"Vòng lặp {step_i}/{max_iter}"))
+                if not iter_gallery:
+                    iter_gallery.append((p_crop, f"Vòng lặp 1/{max_iter}"))
+
+                yield (b_crop, p_crop, (b_crop, p_crop), "", "", "", iter_gallery, log_text)
+
+                # [5/5] Compute 6 evaluation metrics
+                step_progress(0.95, "[5/5] Tính 6 độ đo đánh giá (CLIP, LPIPS, DINO, SSIM, Seam, Color)...")
+                b_app = compute_visible_appearance_metrics(
+                    inp, b_white_full, vis, entry["label"], device=self.device, amodal_mask=amo
+                )
+                b_coh = compute_appearance_coherence_metrics(vis, occ, b_white_full)
+                p_app = compute_visible_appearance_metrics(
+                    inp, p_white_full, vis, entry["label"], device=self.device, amodal_mask=amo
+                )
+                p_coh = compute_appearance_coherence_metrics(vis, occ, p_white_full)
+
+                bm = {
+                    "CLIP_score": round(float(b_app["CLIP_score"]), 3),
+                    "LPIPS": round(float(b_app["LPIPS"]), 3),
+                    "Feature_Similarity": round(float(b_app["Feature_Similarity"]), 3),
+                    "SSIM": round(float(b_app["SSIM"]), 3),
+                    "seam_mae": round(float(b_coh["seam_mae"]), 3),
+                    "color_hist_sim": round(float(b_coh["color_hist_sim"]), 3),
+                }
+                pm = {
+                    "CLIP_score": round(float(p_app["CLIP_score"]), 3),
+                    "LPIPS": round(float(p_app["LPIPS"]), 3),
+                    "Feature_Similarity": round(float(p_app["Feature_Similarity"]), 3),
+                    "SSIM": round(float(p_app["SSIM"]), 3),
+                    "seam_mae": round(float(p_coh["seam_mae"]), 3),
+                    "color_hist_sim": round(float(p_coh["color_hist_sim"]), 3),
+                }
+
+                b_info = {
+                    "prompt": build_baseline_prompt(entry["label"]),
+                    "negative_prompt": DEFAULT_NEGATIVE_PROMPT,
+                    "seconds": b_sec,
+                    "peak_vram_gb": b_vram,
+                    "metrics": bm,
+                }
+                iters_tr = tr.get("iterations") or []
+                p_prompt = iters_tr[0].get("prompt") if iters_tr else entry["proposed"]["prompt"]
+                p_neg = tr.get("negative_prompt") or (
+                    f"{DEFAULT_NEGATIVE_PROMPT}, {', '.join(occ_classes)}" if occ_classes else DEFAULT_NEGATIVE_PROMPT
+                )
+                p_info = {
+                    "ram_tags": tr.get("ram_classes") or classes,
+                    "context_descriptor": d_ctx,
+                    "prompt": p_prompt,
+                    "occluder_classes": occ_classes,
+                    "negative_prompt": p_neg,
+                    "median_rgb": med_rgb,
+                    "iterations_run": n_iters,
+                    "max_iter": max_iter,
+                    "stop_reason": stop_reason,
+                    "seconds": p_sec,
+                    "peak_vram_gb": p_vram,
+                    "metrics": pm,
+                }
+
+                metrics_html = build_metrics_table_html(bm, pm, b_sec, p_sec, b_vram, p_vram, mode_tag)
+                auto_sum = build_auto_summary_text(entry, bm, pm, occ_classes, d_ctx, med_rgb)
+                explain_html = build_explainability_html(entry, b_info, p_info, auto_sum)
+                step_progress(1.0, "[5/5] Hoàn tất đối chiếu Baseline vs. Proposed!")
+                log_text = add_log(
+                    f"[Eval] Computed 6 metrics | Total Proposed time: {p_sec:.2f}s | Peak VRAM: {p_vram:.2f} GB"
+                )
+                yield (b_crop, p_crop, (b_crop, p_crop), metrics_html, explain_html, auto_sum, iter_gallery, log_text)
+        except Exception as exc:
+            add_log(
+                f"[Fallback] Lỗi mạng / GPU khi chạy trực tiếp ({type(exc).__name__}: {exc}) -> "
+                "Tự động chuyển sang kết quả chạy sẵn dự phòng."
             )
-            log_text = add_log("[Post] Full-Res Alpha Blending (5 px) -> Output RGBA saved")
-
-            iter_gallery = []
-            for step_i in range(1, 4):
-                cand = p_job / f"inpainting_{step_i:02d}.png"
-                if cand.is_file():
-                    iter_gallery.append((np.array(Image.open(cand).convert("RGB")), f"Vòng lặp {step_i}/{max_iter}"))
-            if not iter_gallery:
-                iter_gallery.append((p_crop, f"Vòng lặp 1/{max_iter}"))
-
-            yield (b_crop, p_crop, (b_crop, p_crop), "", "", "", iter_gallery, log_text)
-
-            # [5/5] Compute 6 evaluation metrics
-            step_progress(0.95, "[5/5] Tính 6 độ đo đánh giá (CLIP, LPIPS, DINO, SSIM, Seam, Color)...")
-            b_app = compute_visible_appearance_metrics(
-                inp, b_white_full, vis, entry["label"], device=self.device, amodal_mask=amo
-            )
-            b_coh = compute_appearance_coherence_metrics(vis, occ, b_white_full)
-            p_app = compute_visible_appearance_metrics(
-                inp, p_white_full, vis, entry["label"], device=self.device, amodal_mask=amo
-            )
-            p_coh = compute_appearance_coherence_metrics(vis, occ, p_white_full)
-
-            bm = {
-                "CLIP_score": round(float(b_app["CLIP_score"]), 3),
-                "LPIPS": round(float(b_app["LPIPS"]), 3),
-                "Feature_Similarity": round(float(b_app["Feature_Similarity"]), 3),
-                "SSIM": round(float(b_app["SSIM"]), 3),
-                "seam_mae": round(float(b_coh["seam_mae"]), 3),
-                "color_hist_sim": round(float(b_coh["color_hist_sim"]), 3),
-            }
-            pm = {
-                "CLIP_score": round(float(p_app["CLIP_score"]), 3),
-                "LPIPS": round(float(p_app["LPIPS"]), 3),
-                "Feature_Similarity": round(float(p_app["Feature_Similarity"]), 3),
-                "SSIM": round(float(p_app["SSIM"]), 3),
-                "seam_mae": round(float(p_coh["seam_mae"]), 3),
-                "color_hist_sim": round(float(p_coh["color_hist_sim"]), 3),
-            }
-
-            b_info = {
-                "prompt": build_baseline_prompt(entry["label"]),
-                "negative_prompt": DEFAULT_NEGATIVE_PROMPT,
-                "seconds": b_sec,
-                "peak_vram_gb": b_vram,
-                "metrics": bm,
-            }
-            iters_tr = tr.get("iterations") or []
-            p_prompt = iters_tr[0].get("prompt") if iters_tr else entry["proposed"]["prompt"]
-            p_neg = tr.get("negative_prompt") or (
-                f"{DEFAULT_NEGATIVE_PROMPT}, {', '.join(occ_classes)}" if occ_classes else DEFAULT_NEGATIVE_PROMPT
-            )
-            p_info = {
-                "ram_tags": tr.get("ram_classes") or classes,
-                "context_descriptor": d_ctx,
-                "prompt": p_prompt,
-                "occluder_classes": occ_classes,
-                "negative_prompt": p_neg,
-                "median_rgb": med_rgb,
-                "iterations_run": n_iters,
-                "max_iter": max_iter,
-                "stop_reason": stop_reason,
-                "seconds": p_sec,
-                "peak_vram_gb": p_vram,
-                "metrics": pm,
-            }
-
-            metrics_html = build_metrics_table_html(bm, pm, b_sec, p_sec, b_vram, p_vram, mode_tag)
-            auto_sum = build_auto_summary_text(entry, bm, pm, occ_classes, d_ctx, med_rgb)
-            explain_html = build_explainability_html(entry, b_info, p_info, auto_sum)
-            step_progress(1.0, "[5/5] Hoàn tất đối chiếu Baseline vs. Proposed!")
-            log_text = add_log(
-                f"[Eval] Computed 6 metrics | Total Proposed time: {p_sec:.2f}s | Peak VRAM: {p_vram:.2f} GB"
-            )
-            yield (b_crop, p_crop, (b_crop, p_crop), metrics_html, explain_html, auto_sum, iter_gallery, log_text)
+            yield from _stream_saved_backup(tag_override="Dự phòng (Auto-Fallback)")
 
 
 def build_demo_app(runtime: DemoRuntime | None = None):
-    """Construct the Gradio Blocks application with queue lock (`max_size=5`)."""
+    """Construct the Gradio Blocks application with Monochrome theme & Live-GPU-first workflow."""
     _ensure_clean_runtime_and_orjson()
     import gradio as gr
 
@@ -962,9 +972,31 @@ def build_demo_app(runtime: DemoRuntime | None = None):
     default_entry = rt.catalog[0]
     default_inputs = rt.load_sample_inputs(default_entry)
 
-    # Pre-populate initial output from cache of sample #1 so all 30 samples work instantly
-    init_gen = list(rt.run_comparison_stream(default_choice, seed=42, live_gpu=False))
-    init_b, init_p, init_slider, init_metrics, init_explain, init_sum, init_iters, init_log = init_gen[-1]
+    def _build_ready_outputs(entry: dict[str, Any]):
+        wait_metrics = build_waiting_card_html(
+            "CHƯA CHẠY SUY LUẬN CHO MẪU NÀY",
+            "Nhấn « ▶ CHẠY TRỰC TIẾP TỪ ĐẦU (GPU) » để thực thi toàn bộ 5 bước từ đầu, hoặc dùng nút Dự phòng nếu mất mạng / lỗi GPU.",
+        )
+        wait_explain = build_waiting_card_html(
+            "ĐANG CHỜ CHẠY TRỰC TIẾP TỪ ĐẦU",
+            "Prompt sinh từ RAM++ & CLIP, độ sâu ngữ cảnh d_ctx, màu điền trước RGB và ảnh trung gian từng vòng sẽ hiển thị sau khi chạy.",
+        )
+        ready_sum = (
+            f"Đã chọn mẫu #{entry['index']:02d}/{total_samples}: {entry['label']} "
+            f"(che khuất {entry['hidden_pct']:.1f}%). Nhấn « ▶ CHẠY TRỰC TIẾP TỪ ĐẦU (GPU) » để bắt đầu chạy từ đầu."
+        )
+        ready_log = (
+            f"[{_now_hms()}] [Ready] Đã nạp đầu vào mẫu #{entry['index']:02d} ({entry['sample_id']} | "
+            f"class=\"{entry['label']}\" | occ={entry['hidden_pct']:.1f}%).\n"
+            f"[{_now_hms()}] [Ready] Chế độ mặc định: Chạy trực tiếp từ đầu trên GPU ({rt.device.upper()}). "
+            "Chỉ dùng nút « Xem kết quả chạy sẵn » khi rớt mạng hoặc không chạy được GPU."
+        )
+        slider_empty = None if hasattr(gr, "ImageSlider") else []
+        return (None, None, slider_empty, wait_metrics, wait_explain, ready_sum, [], ready_log)
+
+    init_b, init_p, init_slider, init_metrics, init_explain, init_sum, init_iters, init_log = _build_ready_outputs(
+        default_entry
+    )
 
     gallery_items = [
         (str(Path(e["_dir"]) / "input.png"), f"#{e['index']:02d} {e['label']} ({e['hidden_pct']:.0f}%)")
@@ -973,84 +1005,96 @@ def build_demo_app(runtime: DemoRuntime | None = None):
 
     css = """
     :root, body, .dark, .gradio-container, .dark .gradio-container {
-      --body-background-fill: #f0fdf4 !important;
-      --body-text-color: #064e3b !important;
-      --body-text-color-subdued: #065f46 !important;
+      --body-background-fill: #f4f4f5 !important;
+      --body-text-color: #09090b !important;
+      --body-text-color-subdued: #52525b !important;
       --background-fill-primary: #ffffff !important;
-      --background-fill-secondary: #dcfce7 !important;
+      --background-fill-secondary: #f4f4f5 !important;
       --block-background-fill: #ffffff !important;
-      --block-border-color: #86efac !important;
-      --block-label-background-fill: #bbf7d0 !important;
-      --block-label-text-color: #064e3b !important;
-      --block-label-border-color: #86efac !important;
-      --block-title-text-color: #064e3b !important;
-      --panel-background-fill: #f0fdf4 !important;
-      --panel-border-color: #86efac !important;
+      --block-border-color: #d4d4d8 !important;
+      --block-label-background-fill: #09090b !important;
+      --block-label-text-color: #ffffff !important;
+      --block-label-border-color: #09090b !important;
+      --block-title-text-color: #09090b !important;
+      --panel-background-fill: #fafafa !important;
+      --panel-border-color: #d4d4d8 !important;
       --input-background-fill: #ffffff !important;
-      --input-border-color: #86efac !important;
-      --input-text-color: #064e3b !important;
+      --input-border-color: #a1a1aa !important;
+      --input-text-color: #09090b !important;
       --checkbox-background-color: #ffffff !important;
-      --checkbox-background-color-selected: #22c55e !important;
-      --checkbox-border-color: #4ade80 !important;
-      --checkbox-label-background-fill: #f0fdf4 !important;
-      --checkbox-label-background-fill-hover: #dcfce7 !important;
-      --checkbox-label-background-fill-selected: #bbf7d0 !important;
-      --checkbox-label-text-color: #064e3b !important;
-      --checkbox-label-text-color-selected: #064e3b !important;
-      --button-primary-background-fill: #86efac !important;
-      --button-primary-background-fill-hover: #4ade80 !important;
-      --button-primary-text-color: #064e3b !important;
-      --button-primary-border-color: #22c55e !important;
-      --button-secondary-background-fill: #dcfce7 !important;
-      --button-secondary-text-color: #064e3b !important;
-      --table-even-background-fill: #f0fdf4 !important;
+      --checkbox-background-color-selected: #09090b !important;
+      --checkbox-border-color: #71717a !important;
+      --checkbox-label-background-fill: #ffffff !important;
+      --checkbox-label-background-fill-hover: #f4f4f5 !important;
+      --checkbox-label-background-fill-selected: #09090b !important;
+      --checkbox-label-text-color: #09090b !important;
+      --checkbox-label-text-color-selected: #ffffff !important;
+      --button-primary-background-fill: #09090b !important;
+      --button-primary-background-fill-hover: #27272a !important;
+      --button-primary-text-color: #ffffff !important;
+      --button-primary-border-color: #09090b !important;
+      --button-secondary-background-fill: #ffffff !important;
+      --button-secondary-background-fill-hover: #e4e4e7 !important;
+      --button-secondary-text-color: #09090b !important;
+      --button-secondary-border-color: #09090b !important;
+      --table-even-background-fill: #fafafa !important;
       --table-odd-background-fill: #ffffff !important;
-      --color-accent: #22c55e !important;
-      --color-accent-soft: #dcfce7 !important;
-      --neutral-50: #f0fdf4 !important;
-      --neutral-100: #dcfce7 !important;
-      --neutral-200: #bbf7d0 !important;
-      --neutral-300: #86efac !important;
-      --neutral-700: #065f46 !important;
-      --neutral-800: #064e3b !important;
-      --neutral-900: #064e3b !important;
-      background-color: #f0fdf4 !important;
-      color: #064e3b !important;
+      --color-accent: #09090b !important;
+      --color-accent-soft: #e4e4e7 !important;
+      --neutral-50: #fafafa !important;
+      --neutral-100: #f4f4f5 !important;
+      --neutral-200: #e4e4e7 !important;
+      --neutral-300: #d4d4d8 !important;
+      --neutral-700: #3f3f46 !important;
+      --neutral-800: #18181b !important;
+      --neutral-900: #09090b !important;
+      background-color: #f4f4f5 !important;
+      color: #09090b !important;
       color-scheme: light !important;
     }
     .uit-header {
-      background: linear-gradient(135deg, #bbf7d0 0%, #dcfce7 100%) !important;
-      border: 1.5px solid #4ade80 !important;
-      color: #064e3b !important;
-      padding: 14px 20px;
+      background: #09090b !important;
+      border: 1.5px solid #09090b !important;
+      color: #ffffff !important;
+      padding: 16px 22px;
       border-radius: 10px;
-      margin-bottom: 8px;
-    }
-    .uit-header h1, .uit-header p, .uit-header div, .uit-header span {
-      color: #064e3b !important;
+      margin-bottom: 10px;
     }
     .uit-header h1 {
       margin: 0;
       font-size: 21px;
       font-weight: 800;
+      letter-spacing: -0.2px;
+      color: #ffffff !important;
     }
     .uit-header p {
-      margin: 3px 0 0 0;
+      margin: 4px 0 0 0;
       font-size: 13px;
-      font-weight: 600;
-      color: #065f46 !important;
+      font-weight: 500;
+      color: #d4d4d8 !important;
+    }
+    .uit-header-pill {
+      background: #ffffff !important;
+      color: #09090b !important;
+      border: 1px solid #e4e4e7 !important;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
     }
     .gradio-container h3, .gradio-container .prose h3, .gradio-container .markdown h3 {
-      color: #064e3b !important;
+      color: #09090b !important;
       font-weight: 800 !important;
+      letter-spacing: -0.1px !important;
       margin: 6px 0 !important;
     }
     .gradio-container [data-testid="block-info"],
     .gradio-container label > span[data-testid="block-info"] {
-      background-color: #bbf7d0 !important;
-      color: #064e3b !important;
-      border: 1px solid #4ade80 !important;
-      font-weight: 800 !important;
+      background-color: #09090b !important;
+      color: #ffffff !important;
+      border: 1px solid #09090b !important;
+      font-weight: 700 !important;
       border-radius: 5px !important;
       padding: 2px 8px !important;
     }
@@ -1059,55 +1103,66 @@ def build_demo_app(runtime: DemoRuntime | None = None):
     .gradio-container textarea,
     .gradio-container ul.options li {
       background-color: #ffffff !important;
-      color: #064e3b !important;
-      border-color: #86efac !important;
+      color: #09090b !important;
+      border-color: #a1a1aa !important;
     }
     .gradio-container ul.options li:hover,
     .gradio-container ul.options li.selected {
-      background-color: #bbf7d0 !important;
-      color: #064e3b !important;
-      font-weight: 800 !important;
+      background-color: #09090b !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
     }
     .gradio-container .tab-nav button,
     .gradio-container [role="tab"] {
-      color: #065f46 !important;
-      background-color: #dcfce7 !important;
-      border: 1px solid #86efac !important;
+      color: #27272a !important;
+      background-color: #e4e4e7 !important;
+      border: 1px solid #d4d4d8 !important;
       font-weight: 700 !important;
       border-radius: 6px 6px 0 0 !important;
       margin-right: 4px !important;
     }
     .gradio-container .tab-nav button.selected,
     .gradio-container [role="tab"][aria-selected="true"] {
-      background-color: #bbf7d0 !important;
-      color: #064e3b !important;
-      border-bottom: 2.5px solid #16a34a !important;
+      background-color: #09090b !important;
+      color: #ffffff !important;
+      border-color: #09090b !important;
       font-weight: 800 !important;
     }
     .gradio-container label.selected,
     .gradio-container label.selected span {
-      background-color: #bbf7d0 !important;
-      color: #064e3b !important;
-      border-color: #22c55e !important;
-      font-weight: 800 !important;
+      background-color: #09090b !important;
+      color: #ffffff !important;
+      border-color: #09090b !important;
+      font-weight: 700 !important;
     }
     .gradio-container button.primary {
-      background: #86efac !important;
-      color: #064e3b !important;
-      border: 1.5px solid #22c55e !important;
+      background: #09090b !important;
+      color: #ffffff !important;
+      border: 1.5px solid #09090b !important;
       font-weight: 800 !important;
+      letter-spacing: 0.2px !important;
     }
     .gradio-container button.primary:hover {
-      background: #4ade80 !important;
-      color: #064e3b !important;
+      background: #27272a !important;
+      color: #ffffff !important;
     }
-    .log-box textarea {
+    .gradio-container button.secondary {
+      background: #ffffff !important;
+      color: #09090b !important;
+      border: 1.5px solid #09090b !important;
+      font-weight: 700 !important;
+    }
+    .gradio-container button.secondary:hover {
+      background: #e4e4e7 !important;
+      color: #09090b !important;
+    }
+    .gradio-container .log-box textarea {
       font-family: 'JetBrains Mono', 'Consolas', monospace !important;
       font-size: 12.5px !important;
-      line-height: 1.45 !important;
-      background-color: #f0fdf4 !important;
-      color: #064e3b !important;
-      border: 1.5px solid #86efac !important;
+      line-height: 1.48 !important;
+      background-color: #09090b !important;
+      color: #fafafa !important;
+      border: 1.5px solid #27272a !important;
     }
     """
 
@@ -1119,24 +1174,26 @@ def build_demo_app(runtime: DemoRuntime | None = None):
     }
     """
 
-    light_green_theme = None
+    mono_theme = None
     if hasattr(gr, "themes"):
         try:
-            light_green_theme = gr.themes.Soft(
-                primary_hue=gr.themes.colors.emerald,
-                secondary_hue=gr.themes.colors.green,
-                neutral_hue=gr.themes.colors.emerald,
-            )
+            mono_theme = gr.themes.Monochrome()
         except Exception:
-            light_green_theme = None
+            mono_theme = None
 
     blocks_kwargs: dict[str, Any] = {"title": "Open-World Amodal Completion — Demo", "css": css}
-    if light_green_theme is not None:
-        blocks_kwargs["theme"] = light_green_theme
+    if mono_theme is not None:
+        blocks_kwargs["theme"] = mono_theme
     try:
         demo_ctx = gr.Blocks(**blocks_kwargs, js=force_light_js)
     except TypeError:
         demo_ctx = gr.Blocks(**blocks_kwargs)
+
+    mode_badge = (
+        f"{rt.device.upper()} • Chạy trực tiếp từ đầu ({total_samples} mẫu)"
+        if rt.device == "cuda"
+        else f"{rt.device.upper()} • Sẵn sàng {total_samples} mẫu (Có dự phòng Offline)"
+    )
 
     with demo_ctx as demo:
         # 1. HEADER + Embedded <style> so CSS always applies in both Gradio 4.x and 5.x
@@ -1144,13 +1201,13 @@ def build_demo_app(runtime: DemoRuntime | None = None):
             f"""
             <style>{css}</style>
             <div class="uit-header">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                 <div>
                   <h1>Open-World Amodal Appearance Completion</h1>
-                  <p>Baseline (SD2 Direct) vs. Đề xuất (Proposed) • COCO-A ({total_samples} mẫu)</p>
+                  <p>Baseline (SD2 Direct) vs. Đề xuất (Proposed) • {total_samples} mẫu chuẩn COCO-A • Mặc định chạy trực tiếp từ đầu</p>
                 </div>
-                <div style="background:#ffffff !important; border:1px solid #4ade80; padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:800; color:#064e3b !important;">
-                  {rt.device.upper()} • Cache 30 mẫu sẵn sàng
+                <div class="uit-header-pill">
+                  {mode_badge}
                 </div>
               </div>
             </div>
@@ -1169,13 +1226,13 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 sample_dropdown = gr.Dropdown(
                     choices=all_choices,
                     value=default_choice,
-                    label=f"Chọn mẫu COCO-A ({total_samples} mẫu)",
+                    label=f"Chọn mẫu COCO-A ({total_samples} mẫu chuẩn bị sẵn)",
                     scale=5,
                 )
             with gr.Accordion(f"Xem lưới {total_samples} mẫu COCO-A", open=False):
                 sample_gallery = gr.Gallery(
                     value=gallery_items,
-                    label="Bấm vào ảnh để chọn mẫu",
+                    label="Bấm vào ảnh để chọn mẫu đầu vào",
                     columns=6,
                     height=240,
                     allow_preview=False,
@@ -1189,14 +1246,14 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                     label="Seed",
                     scale=1,
                 )
-                live_gpu_checkbox = gr.Checkbox(
-                    value=False,
-                    label="Chạy trực tiếp trên GPU (Bỏ chọn = Dùng Cache tức thì cho 30 mẫu)",
+                run_live_btn = gr.Button(
+                    "▶ CHẠY TRỰC TIẾP TỪ ĐẦU (GPU)",
+                    variant="primary",
                     scale=3,
                 )
-                run_btn = gr.Button(
-                    "▶ CHẠY SO SÁNH",
-                    variant="primary",
+                run_backup_btn = gr.Button(
+                    "⚡ Xem kết quả chạy sẵn (Dự phòng khi mất mạng / lỗi GPU)",
+                    variant="secondary",
                     scale=2,
                 )
 
@@ -1275,7 +1332,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                     )
                 else:
                     out_slider = gr.Gallery(
-                        value=[init_b, init_p],
+                        value=init_slider,
                         label="So sánh trực tiếp",
                         columns=2,
                         height=360,
@@ -1304,64 +1361,6 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 )
 
         # --- EVENT WIRING ---
-        def on_filter_change(tier_val: str):
-            filtered = filter_catalog_entries(rt.catalog, tier_val)
-            choices = [format_sample_choice(e) for e in filtered]
-            first_choice = choices[0] if choices else default_choice
-            entry = rt.by_choice.get(first_choice, default_entry)
-            inp_data = rt.load_sample_inputs(entry)
-            return (
-                gr.update(choices=choices, value=first_choice),
-                inp_data["overlay_img"],
-                inp_data["vis_white_crop"],
-                inp_data["mask_map"],
-                inp_data["info_html"],
-            )
-
-        def on_sample_select(choice_val: str):
-            entry = rt.by_choice.get(choice_val, default_entry)
-            inp_data = rt.load_sample_inputs(entry)
-            return (
-                inp_data["overlay_img"],
-                inp_data["vis_white_crop"],
-                inp_data["mask_map"],
-                inp_data["info_html"],
-            )
-
-        def on_gallery_click(evt: gr.SelectData):
-            idx = int(evt.index) if evt and evt.index is not None else 0
-            idx = max(0, min(len(rt.catalog) - 1, idx))
-            entry = rt.catalog[idx]
-            choice_str = format_sample_choice(entry)
-            inp_data = rt.load_sample_inputs(entry)
-            return (
-                choice_str,
-                inp_data["overlay_img"],
-                inp_data["vis_white_crop"],
-                inp_data["mask_map"],
-                inp_data["info_html"],
-            )
-
-        def on_slider_mode_change(mode_str: str, vis_img: np.ndarray, base_img: np.ndarray, prop_img: np.ndarray):
-            if base_img is None or prop_img is None:
-                return None
-            if "nhìn thấy" in (mode_str or "").lower():
-                return (vis_img, prop_img)
-            return (base_img, prop_img)
-
-        def run_with_gradio_progress(
-            choice_val: str,
-            seed_val: int,
-            live_gpu_val: bool,
-            progress=gr.Progress(track_tqdm=False),
-        ):
-            yield from rt.run_comparison_stream(
-                choice_label=choice_val,
-                seed=seed_val,
-                live_gpu=live_gpu_val,
-                progress=progress,
-            )
-
         all_stream_outputs = [
             out_base_img,
             out_prop_img,
@@ -1373,34 +1372,97 @@ def build_demo_app(runtime: DemoRuntime | None = None):
             live_log_box,
         ]
 
+        def on_filter_change(tier_val: str):
+            filtered = filter_catalog_entries(rt.catalog, tier_val)
+            choices = [format_sample_choice(e) for e in filtered]
+            first_choice = choices[0] if choices else default_choice
+            entry = rt.by_choice.get(first_choice, default_entry)
+            inp_data = rt.load_sample_inputs(entry)
+            reset_outs = _build_ready_outputs(entry)
+            return (
+                gr.update(choices=choices, value=first_choice),
+                inp_data["overlay_img"],
+                inp_data["vis_white_crop"],
+                inp_data["mask_map"],
+                inp_data["info_html"],
+                *reset_outs,
+            )
+
+        def on_sample_select(choice_val: str):
+            entry = rt.by_choice.get(choice_val, default_entry)
+            inp_data = rt.load_sample_inputs(entry)
+            reset_outs = _build_ready_outputs(entry)
+            return (
+                inp_data["overlay_img"],
+                inp_data["vis_white_crop"],
+                inp_data["mask_map"],
+                inp_data["info_html"],
+                *reset_outs,
+            )
+
+        def on_gallery_click(evt: gr.SelectData):
+            idx = int(evt.index) if evt and evt.index is not None else 0
+            idx = max(0, min(len(rt.catalog) - 1, idx))
+            entry = rt.catalog[idx]
+            choice_str = format_sample_choice(entry)
+            inp_data = rt.load_sample_inputs(entry)
+            reset_outs = _build_ready_outputs(entry)
+            return (
+                choice_str,
+                inp_data["overlay_img"],
+                inp_data["vis_white_crop"],
+                inp_data["mask_map"],
+                inp_data["info_html"],
+                *reset_outs,
+            )
+
+        def on_slider_mode_change(mode_str: str, vis_img: np.ndarray, base_img: np.ndarray, prop_img: np.ndarray):
+            if base_img is None or prop_img is None:
+                return None
+            if "nhìn thấy" in (mode_str or "").lower():
+                return (vis_img, prop_img)
+            return (base_img, prop_img)
+
+        def run_live_inference(
+            choice_val: str,
+            seed_val: int,
+            progress=gr.Progress(track_tqdm=False),
+        ):
+            yield from rt.run_comparison_stream(
+                choice_label=choice_val,
+                seed=seed_val,
+                live_gpu=True,
+                progress=progress,
+            )
+
+        def run_saved_backup(
+            choice_val: str,
+            seed_val: int,
+            progress=gr.Progress(track_tqdm=False),
+        ):
+            yield from rt.run_comparison_stream(
+                choice_label=choice_val,
+                seed=seed_val,
+                live_gpu=False,
+                progress=progress,
+            )
+
         tier_radio.change(
             fn=on_filter_change,
             inputs=[tier_radio],
-            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html],
-        ).then(
-            fn=run_with_gradio_progress,
-            inputs=[sample_dropdown, seed_input, gr.State(False)],
-            outputs=all_stream_outputs,
+            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_stream_outputs],
         )
 
         sample_dropdown.change(
             fn=on_sample_select,
             inputs=[sample_dropdown],
-            outputs=[in_overlay_img, in_vis_img, in_mask_img, sample_info_html],
-        ).then(
-            fn=run_with_gradio_progress,
-            inputs=[sample_dropdown, seed_input, gr.State(False)],
-            outputs=all_stream_outputs,
+            outputs=[in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_stream_outputs],
         )
 
         sample_gallery.select(
             fn=on_gallery_click,
             inputs=None,
-            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html],
-        ).then(
-            fn=run_with_gradio_progress,
-            inputs=[sample_dropdown, seed_input, gr.State(False)],
-            outputs=all_stream_outputs,
+            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_stream_outputs],
         )
 
         slider_mode.change(
@@ -1409,9 +1471,15 @@ def build_demo_app(runtime: DemoRuntime | None = None):
             outputs=[out_slider],
         )
 
-        run_btn.click(
-            fn=run_with_gradio_progress,
-            inputs=[sample_dropdown, seed_input, live_gpu_checkbox],
+        run_live_btn.click(
+            fn=run_live_inference,
+            inputs=[sample_dropdown, seed_input],
+            outputs=all_stream_outputs,
+        )
+
+        run_backup_btn.click(
+            fn=run_saved_backup,
+            inputs=[sample_dropdown, seed_input],
             outputs=all_stream_outputs,
         )
 

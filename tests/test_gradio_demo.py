@@ -96,6 +96,14 @@ class TestGradioDemo(unittest.TestCase):
         for tag in ("[Baseline]", "[Module 1]", "[Module 2-3]", "[Offload]", "[Module 4]", "[Post]", "[Eval]"):
             self.assertIn(tag, log_txt)
 
+        # Verify default live_gpu=True automatically falls back cleanly when GPU/network is unavailable
+        import inspect
+        sig = inspect.signature(rt.run_comparison_stream)
+        self.assertIs(sig.parameters["live_gpu"].default, True)
+        fallback_steps = list(rt.run_comparison_stream(choice, seed=42))
+        self.assertEqual(len(fallback_steps), 6)
+        self.assertIn("[Fallback]", fallback_steps[-1][-1])
+
     def test_demo_colab_notebook_is_valid_and_compiles(self):
         nb_path = ROOT / "notebooks" / "Amodal_Demo_Gradio_Colab.ipynb"
         self.assertTrue(nb_path.is_file())
@@ -103,6 +111,7 @@ class TestGradioDemo(unittest.TestCase):
         self.assertEqual(nb["nbformat"], 4)
         code_cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
         self.assertGreaterEqual(len(code_cells), 5)
+        self.assertIn("ENABLE_LIVE_GPU_MODELS = True", "".join(code_cells[0]["source"]))
         for idx, cell in enumerate(code_cells, start=1):
             src = "".join(cell["source"])
             compile(src, f"demo_nb_cell_{idx}", "exec")
