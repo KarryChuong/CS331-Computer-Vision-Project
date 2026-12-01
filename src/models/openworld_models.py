@@ -232,8 +232,20 @@ def _patch_transformers_legacy_compat() -> None:
 
             setattr(pretrained_cls, "get_head_mask", _get_head_mask)
 
-        if not hasattr(pretrained_cls, "get_extended_attention_mask"):
-            def _get_extended_attention_mask(self, attention_mask, input_shape, device=None, dtype=None):
+        import inspect
+
+        need_ext_mask = not hasattr(pretrained_cls, "get_extended_attention_mask")
+        if not need_ext_mask:
+            try:
+                sig = inspect.signature(pretrained_cls.get_extended_attention_mask)
+                params = list(sig.parameters.values())
+                has_varargs = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in params)
+                if not has_varargs and len(params) < 4:
+                    need_ext_mask = True
+            except Exception:
+                pass
+        if need_ext_mask:
+            def _get_extended_attention_mask(self, attention_mask, input_shape=None, device=None, dtype=None):
                 import torch
 
                 if dtype is None:
@@ -265,6 +277,50 @@ def _patch_transformers_legacy_compat() -> None:
                 return (1.0 - inverted) * torch.finfo(dtype).min
 
             setattr(pretrained_cls, "invert_attention_mask", _invert_attention_mask)
+
+    mu_all = getattr(mu, "__all__", None)
+    if isinstance(mu_all, list):
+        for attr in ("apply_chunking_to_forward", "find_pruneable_heads_and_indices", "prune_linear_layer"):
+            if attr not in mu_all:
+                mu_all.append(attr)
+
+    # Also patch vendor/recognize-anything/ram/models/bert.py on disk so it never fails on transformers 5.x
+    for rel_bert in (
+        "vendor/recognize-anything/ram/models/bert.py",
+        "recognize-anything/ram/models/bert.py",
+    ):
+        bert_path = ROOT / rel_bert
+        if bert_path.is_file():
+            try:
+                b_src = bert_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+                old_import = (
+                    "from transformers.modeling_utils import (\n"
+                    "    PreTrainedModel,\n"
+                    "    apply_chunking_to_forward,\n"
+                    "    find_pruneable_heads_and_indices,\n"
+                    "    prune_linear_layer,\n"
+                    ")"
+                )
+                new_import = (
+                    "from transformers.modeling_utils import PreTrainedModel\n"
+                    "from src.models.openworld_models import _patch_transformers_legacy_compat as _ptlc\n"
+                    "_ptlc()\n"
+                    "from transformers.modeling_utils import (\n"
+                    "    apply_chunking_to_forward,\n"
+                    "    find_pruneable_heads_and_indices,\n"
+                    "    prune_linear_layer,\n"
+                    ")"
+                )
+                if old_import in b_src and "_ptlc()" not in b_src:
+                    bert_path.write_text(b_src.replace(old_import, new_import), encoding="utf-8")
+            except OSError:
+                pass
+
+    # Evict any half-imported `ram` submodules if an earlier import failed before patching
+    if "ram.models.bert" not in sys.modules:
+        for k in list(sys.modules):
+            if k == "ram" or k.startswith("ram."):
+                sys.modules.pop(k, None)
 
 
 def _patch_groundingdino_deform_attn() -> None:

@@ -74,8 +74,11 @@ if Path("/content").is_dir():
 if str(PROJECT) not in sys.path:
     sys.path.insert(0, str(PROJECT))
 
-import src.demo.gradio_app as _demo_mod
-importlib.reload(_demo_mod)
+# Xóa toàn bộ cache module cũ trong RAM để đảm bảo nạp đúng phiên bản mới nhất trên đĩa
+for _k in list(sys.modules):
+    if _k == "src" or _k.startswith(("src.", "ram", "groundingdino", "GroundingDINO")):
+        sys.modules.pop(_k, None)
+
 from src.demo.gradio_app import _ensure_clean_runtime_and_orjson, load_demo_catalog
 
 _ensure_clean_runtime_and_orjson()
@@ -131,10 +134,9 @@ if ENABLE_LIVE_GPU_MODELS and sys.platform == "linux" and shutil.which("nvidia-s
     if not (PROJECT / "ckpt/sam_vit_h_4b8939.pth").is_file():
         sh(sys.executable, "scripts/download_weights.py")
 
-import src.models.openworld_models as _ow_mod
-importlib.reload(_ow_mod)
-import src.demo.gradio_app as _demo_mod
-importlib.reload(_demo_mod)
+for _k in list(sys.modules):
+    if _k == "src" or _k.startswith(("src.", "ram", "groundingdino", "GroundingDINO")):
+        sys.modules.pop(_k, None)
 from src.demo.gradio_app import DemoRuntime
 
 RUNTIME = DemoRuntime()
