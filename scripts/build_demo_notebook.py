@@ -100,13 +100,18 @@ from src.demo.gradio_app import _ensure_clean_runtime_and_orjson
 # 1. Gỡ bỏ triệt để mọi đường dẫn .venv-gpu/site-packages khỏi sys.path và đảm bảo orjson hoạt động 100%
 _ensure_clean_runtime_and_orjson()
 
-# 2. Cài đặt Gradio và các gói phụ trợ nhẹ trực tiếp vào kernel Colab hiện tại
+# 2. Cài đặt Gradio và đồng bộ phiên bản transformers==4.48.3 & diffusers==0.37.1 chuẩn của dự án
 sh(
     sys.executable, "-m", "pip", "install", "-q",
+    "transformers==4.48.3", "diffusers==0.37.1",
     "gradio>=4.44.0", "scikit-image", "Pillow", "numpy",
     "lpips", "open_clip_torch", "segment-anything", "supervision==0.25.1",
     "fairscale", "addict", "yapf", "easydict", "ftfy", "gdown", "omegaconf", "pycocotools", "timm"
 )
+# Xóa cache transformers/diffusers cũ (5.x) trong RAM nếu Colab đã import sẵn trước đó
+for _k in list(sys.modules):
+    if _k == "src" or _k.startswith(("src.", "transformers", "diffusers", "ram", "groundingdino", "GroundingDINO")):
+        sys.modules.pop(_k, None)
 _ensure_clean_runtime_and_orjson()
 
 if ENABLE_LIVE_GPU_MODELS and sys.platform == "linux" and shutil.which("nvidia-smi"):

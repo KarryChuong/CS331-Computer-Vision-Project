@@ -278,6 +278,30 @@ def _patch_transformers_legacy_compat() -> None:
 
             setattr(pretrained_cls, "invert_attention_mask", _invert_attention_mask)
 
+    # Restore `PreTrainedTokenizerBase.additional_special_tokens_ids` removed in transformers 5.x (used by RAM++)
+    try:
+        import transformers.tokenization_utils_base as tub
+
+        tok_cls = getattr(tub, "PreTrainedTokenizerBase", None)
+        if tok_cls is not None and "additional_special_tokens_ids" not in tok_cls.__dict__:
+            def _get_add_spec_ids(self):
+                toks = getattr(self, "_additional_special_tokens", None)
+                if not toks:
+                    extra = getattr(self, "extra_special_tokens", None) or getattr(self, "special_tokens_map", {}).get(
+                        "additional_special_tokens", []
+                    )
+                    toks = list(extra) if isinstance(extra, (list, tuple)) else []
+                if not toks and "[ENC]" in self.get_vocab():
+                    toks = ["[ENC]"]
+                return self.convert_tokens_to_ids(list(toks))
+
+            def _set_add_spec_ids(self, value):
+                object.__setattr__(self, "_additional_special_tokens_ids", list(value or []))
+
+            setattr(tok_cls, "additional_special_tokens_ids", property(_get_add_spec_ids, _set_add_spec_ids))
+    except Exception:
+        pass
+
     mu_all = getattr(mu, "__all__", None)
     if isinstance(mu_all, list):
         for attr in ("apply_chunking_to_forward", "find_pruneable_heads_and_indices", "prune_linear_layer"):
@@ -313,6 +337,34 @@ def _patch_transformers_legacy_compat() -> None:
                 )
                 if old_import in b_src and "_ptlc()" not in b_src:
                     bert_path.write_text(b_src.replace(old_import, new_import), encoding="utf-8")
+            except OSError:
+                pass
+
+    # Also patch vendor/recognize-anything/ram/models/utils.py on disk so `init_tokenizer` works on transformers 5.x
+    for rel_utils in (
+        "vendor/recognize-anything/ram/models/utils.py",
+        "recognize-anything/ram/models/utils.py",
+    ):
+        utils_path = ROOT / rel_utils
+        if utils_path.is_file():
+            try:
+                u_src = utils_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+                old_tok = (
+                    "    tokenizer.add_special_tokens({'additional_special_tokens': ['[ENC]']})\n"
+                    "    tokenizer.enc_token_id = tokenizer.additional_special_tokens_ids[0]"
+                )
+                old_tok_dq = (
+                    '    tokenizer.add_special_tokens({"additional_special_tokens": ["[ENC]"]})\n'
+                    "    tokenizer.enc_token_id = tokenizer.additional_special_tokens_ids[0]"
+                )
+                new_tok = (
+                    "    tokenizer.add_tokens(['[ENC]'], special_tokens=True)\n"
+                    "    tokenizer.enc_token_id = tokenizer.convert_tokens_to_ids('[ENC]')"
+                )
+                if old_tok in u_src:
+                    utils_path.write_text(u_src.replace(old_tok, new_tok), encoding="utf-8")
+                elif old_tok_dq in u_src:
+                    utils_path.write_text(u_src.replace(old_tok_dq, new_tok), encoding="utf-8")
             except OSError:
                 pass
 
