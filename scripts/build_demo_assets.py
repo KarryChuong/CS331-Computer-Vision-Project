@@ -18,10 +18,10 @@ from src.pipelines.baseline import DEFAULT_NEGATIVE_PROMPT, build_baseline_promp
 from src.pipelines.proposed import _SCENE_BACKGROUND_TAGS
 OUT_DIR = ROOT / "demo_assets" / "cocoa_demo_15"
 
-# 15 curated COCO-A samples: 5 Light (<20%), 5 Medium (20-50%), 5 Heavy (>50%)
-# Including the 3 qualitative showcase samples (Slide 17) and 2 failure analysis samples (Slide 18b).
+# 30 curated COCO-A samples: 10 Light (<20%), 10 Medium (20-50%), 10 Heavy (>50%)
+# Including all 3 qualitative showcase samples (Slide 17) and all 3 failure analysis samples (Slide 18b).
 CURATED_SAMPLES = [
-    # --- Medium (20% - 50%) & Slide 17 Showcase Top Picks first so default sample is #1 dog bed ---
+    # --- Slide 17 Qualitative Showcase Top Picks (first 3) ---
     {
         "sample_id": "dev_000000473888_a737_r002",
         "tier": "TB",
@@ -43,92 +43,198 @@ CURATED_SAMPLES = [
         "is_failure": False,
         "known_occluders": ["dog", "paw"],
     },
+    # --- Medium (20% - 50%) ---
     {
         "sample_id": "train_000000024299_a92_r001",
         "tier": "TB",
-        "badge": "Mẫu tiêu biểu — Ghế da bị mèo che",
+        "badge": "Ghế da bị mèo che (Chair)",
         "is_failure": False,
         "known_occluders": ["cat", "siamese"],
     },
     {
         "sample_id": "train_000000018089_a29_r003",
         "tier": "TB",
-        "badge": "Mẫu tiêu biểu — Hộp giấy đựng bánh",
+        "badge": "Hộp giấy đựng bánh (box)",
         "is_failure": False,
         "known_occluders": ["donut", "food"],
+    },
+    {
+        "sample_id": "train_000000504057_a521_r001",
+        "tier": "TB",
+        "badge": "Tô sứ trắng (bowl)",
+        "is_failure": False,
+        "known_occluders": ["food", "meat"],
+    },
+    {
+        "sample_id": "train_000000411717_a433_r001",
+        "tier": "TB",
+        "badge": "Đĩa hoa văn bị bánh muffin che (Plate)",
+        "is_failure": False,
+        "known_occluders": ["muffin", "cupcake", "dessert"],
+    },
+    {
+        "sample_id": "train_000000432448_a451_r002",
+        "tier": "TB",
+        "badge": "Đĩa gốm nâu (dish)",
+        "is_failure": False,
+        "known_occluders": ["food", "orange", "fruit"],
+    },
+    {
+        "sample_id": "train_000000021316_a73_r001",
+        "tier": "TB",
+        "badge": "Bò đen ngoài đồng (Cow)",
+        "is_failure": False,
+        "known_occluders": ["cow", "cattle"],
+    },
+    {
+        "sample_id": "train_000001000009_a31_r002",
+        "tier": "TB",
+        "badge": "Ghế sofa xám bị chó mèo che (sofa)",
+        "is_failure": False,
+        "known_occluders": ["dog", "cat", "pet"],
     },
     # --- Light (< 20%) ---
     {
         "sample_id": "train_000000018385_a38_r003",
         "tier": "Nhẹ",
-        "badge": "Che khuất nhẹ — Gấu (bear)",
+        "badge": "Gấu đen sau cành cây (bear)",
         "is_failure": False,
         "known_occluders": ["branch", "tree"],
     },
     {
         "sample_id": "dev_000001000076_a626_r003",
         "tier": "Nhẹ",
-        "badge": "Che khuất nhẹ — Đĩa trắng (plate)",
+        "badge": "Đĩa trắng (plate)",
         "is_failure": False,
         "known_occluders": ["food", "fork"],
     },
     {
         "sample_id": "train_000000182020_a272_r001",
         "tier": "Nhẹ",
-        "badge": "Che khuất nhẹ — Khăn vải (Cloth)",
+        "badge": "Khăn trải bàn (Cloth)",
         "is_failure": False,
         "known_occluders": ["plate", "bowl"],
     },
     {
         "sample_id": "train_000000322771_a376_r008",
         "tier": "Nhẹ",
-        "badge": "Che khuất nhẹ — Giường (bed)",
+        "badge": "Giường ngủ (bed)",
         "is_failure": False,
         "known_occluders": ["blanket", "chair"],
     },
     {
         "sample_id": "train_000000293265_a366_r002",
         "tier": "Nhẹ",
-        "badge": "Che khuất nhẹ — Thân cây sau hươu cao cổ",
+        "badge": "Thân cây sau hươu cao cổ (tree)",
         "is_failure": False,
         "known_occluders": ["giraffe", "animal"],
+    },
+    {
+        "sample_id": "dev_000000559277_a753_r001",
+        "tier": "Nhẹ",
+        "badge": "Ghế sofa phòng khách (sofa)",
+        "is_failure": False,
+        "known_occluders": ["pillow", "person"],
+    },
+    {
+        "sample_id": "train_000000119294_a224_r006",
+        "tier": "Nhẹ",
+        "badge": "Đường ray tàu hỏa (Railway Track)",
+        "is_failure": False,
+        "known_occluders": ["train", "pole"],
+    },
+    {
+        "sample_id": "train_000000175210_a268_r002",
+        "tier": "Nhẹ",
+        "badge": "Tảng đá tự nhiên (rocks)",
+        "is_failure": False,
+        "known_occluders": ["person", "animal"],
+    },
+    {
+        "sample_id": "test_000000191998_a825_r005",
+        "tier": "Nhẹ",
+        "badge": "Giường nệm (Bed)",
+        "is_failure": False,
+        "known_occluders": ["pillow", "blanket"],
+    },
+    {
+        "sample_id": "dev_000000025972_a587_r004",
+        "tier": "Nhẹ",
+        "badge": "Bề mặt bê tông (cement)",
+        "is_failure": False,
+        "known_occluders": ["skateboard", "person"],
     },
     # --- Heavy (> 50%) ---
     {
         "sample_id": "train_000001000057_a472_r002",
         "tier": "Nặng",
-        "badge": "Che khuất nặng — Đĩa sứ bị bánh kem che 61%",
+        "badge": "Đĩa sứ bị bánh kem che 61% (dish)",
         "is_failure": False,
         "known_occluders": ["cake", "dessert", "fork"],
     },
     {
         "sample_id": "train_000000024637_a101_r003",
         "tier": "Nặng",
-        "badge": "Che khuất nặng — Cột xanh (Pole) che 53%",
+        "badge": "Cột xanh che 53% (Pole)",
         "is_failure": False,
         "known_occluders": ["teddy bear", "toy", "snow"],
     },
     {
         "sample_id": "dev_000000238866_a677_r036",
         "tier": "Nặng",
-        "badge": "Che khuất nặng — Quầy bếp (counter) che 78%",
+        "badge": "Quầy bếp che 78% (counter)",
         "is_failure": False,
         "known_occluders": ["chair", "stool", "pot"],
     },
-    # --- Failure Cases from Slide 18b ---
+    {
+        "sample_id": "train_000000051281_a149_r006",
+        "tier": "Nặng",
+        "badge": "Khung cửa kính / Gương bị mèo che (Mirror)",
+        "is_failure": False,
+        "known_occluders": ["cat", "window"],
+    },
+    {
+        "sample_id": "train_000000426551_a444_r012",
+        "tier": "Nặng",
+        "badge": "Mặt bàn gỗ che 79% (table)",
+        "is_failure": False,
+        "known_occluders": ["plate", "bowl", "cup"],
+    },
+    {
+        "sample_id": "dev_000000581593_a775_r002",
+        "tier": "Nặng",
+        "badge": "Đĩa thức ăn che 66% (dish)",
+        "is_failure": False,
+        "known_occluders": ["food", "meat", "vegetable"],
+    },
+    {
+        "sample_id": "dev_000000526804_a743_r001",
+        "tier": "Nặng",
+        "badge": "Đĩa tròn che 68% (dish)",
+        "is_failure": False,
+        "known_occluders": ["food", "sandwich"],
+    },
+    # --- Failure Cases from Slide 18b (3 distinct failure modes) ---
     {
         "sample_id": "train_000000173150_a266_r003",
         "tier": "Nặng",
-        "badge": "⚠ Ca lỗi Slide 18 — Rò rỉ d_ctx='donut'",
+        "badge": "⚠ Slide 18 — Rò rỉ d_ctx='donut'",
         "is_failure": True,
         "known_occluders": ["donut", "pastry"],
     },
     {
         "sample_id": "train_000000328391_a381_r017",
         "tier": "TB",
-        "badge": "⚠ Ca lỗi Slide 18 — Lệch màu trung vị (bathtub)",
+        "badge": "⚠ Slide 18 — Lệch màu trung vị (bathtub)",
         "is_failure": True,
         "known_occluders": ["door", "wall"],
+    },
+    {
+        "sample_id": "dev_000000137413_a631_r007",
+        "tier": "Nặng",
+        "badge": "⚠ Slide 18 — Che khuất nặng 70% (table)",
+        "is_failure": True,
+        "known_occluders": ["cat", "siamese"],
     },
 ]
 

@@ -20,13 +20,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class TestGradioDemo(unittest.TestCase):
-    def test_catalog_has_15_curated_samples_across_all_tiers(self):
+    def test_catalog_has_30_curated_samples_across_all_tiers(self):
         catalog = load_demo_catalog()
-        self.assertEqual(len(catalog), 15)
-        self.assertEqual(len(filter_catalog_entries(catalog, "Nhẹ (< 20%)")), 5)
-        self.assertEqual(len(filter_catalog_entries(catalog, "TB (20%–50%)")), 5)
-        self.assertEqual(len(filter_catalog_entries(catalog, "Nặng (> 50%)")), 5)
-        self.assertGreaterEqual(len(filter_catalog_entries(catalog, "★ Mẫu Slide 17–18")), 5)
+        self.assertEqual(len(catalog), 30)
+        self.assertEqual(len(filter_catalog_entries(catalog, "Nhẹ (< 20%)")), 10)
+        self.assertEqual(len(filter_catalog_entries(catalog, "TB (20–50%)")), 10)
+        self.assertEqual(len(filter_catalog_entries(catalog, "Nặng (> 50%)")), 10)
+        self.assertGreaterEqual(len(filter_catalog_entries(catalog, "★ Slide 17–18")), 6)
 
         sids = {e["sample_id"] for e in catalog}
         # Slide 17 qualitative showcase samples
@@ -36,6 +36,7 @@ class TestGradioDemo(unittest.TestCase):
         # Slide 18 failure analysis samples
         self.assertIn("train_000000173150_a266_r003", sids)
         self.assertIn("train_000000328391_a381_r017", sids)
+        self.assertIn("dev_000000137413_a631_r007", sids)
 
         for entry in catalog:
             sdir = Path(entry["_dir"])
