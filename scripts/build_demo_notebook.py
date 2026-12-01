@@ -9,12 +9,13 @@ ROOT = Path(__file__).resolve().parents[1]
 MARKDOWN_INTRO = """# CS331.R11 — Demo Hệ Thống Trực Tiếp (Gradio Blocks • Monochrome)
 ## **Open-World Amodal Appearance Completion — Baseline (SD2 Direct) vs. Proposed**
 
-- **30 mẫu COCO-A chuẩn bị sẵn (`demo_assets/cocoa_demo_15/`)**: Chia đều 3 mức che khuất **Nhẹ (`< 20%`, 10 mẫu)**, **Trung bình (`20%–50%`, 10 mẫu)**, **Nặng (`> 50%`, 10 mẫu)**, bao gồm các mẫu định tính và phân tích lỗi trên slide bảo vệ.
+- **Cho phép chọn toàn bộ ảnh trong Dataset COCO-A (`820+` mẫu) + `30` mẫu tiêu biểu đóng gói sẵn**:
+  - Tự động phát hiện và giải nén `cocoa.zip` từ Google Drive (`/content/drive/MyDrive/CS331/cocoa.zip` hoặc `amodal_project/cocoa.zip`) hoặc thư mục `cocoa/` cục bộ để mở khóa **toàn bộ `820+` ảnh trong dataset** (kèm ô tìm kiếm nhanh theo tên vật thể / split / ID và phân trang lưới ảnh `30 ảnh/trang`).
+  - Ngay cả khi không gắn Google Drive, hệ thống vẫn luôn có sẵn **30 mẫu tiêu biểu** đi kèm mã nguồn GitHub.
 - **Mặc định chạy trực tiếp từ đầu trên GPU (`ENABLE_LIVE_GPU_MODELS = True`)**:
-  - Khi chọn mẫu, giao diện chỉ nạp **3 ảnh Đầu vào + Thông tin mẫu**.
-  - Bấm **`▶ CHẠY TRỰC TIẾP TỪ ĐẦU (GPU)`** để thực thi trực tiếp toàn bộ 5 chặng mô hình (`SD2 Direct` → `RAM++ & CLIP` → `GroundingDINO + SAM + InstaOrder` → `SD2 Inpainting & Seam Blending` → `6 Độ đo`).
+  - Tách riêng hoàn toàn 2 chặng thực thi: **Chặng 1 chạy riêng Pipeline Baseline** (`RGB(127)` → `Prompt tĩnh` → `SD2 Direct 1 lượt`), **Chặng 2 chạy riêng Pipeline Đề xuất** (`Module 1: RAM++ & CLIP` → `Module 2: GDINO + SAM` → `Module 3: InstaOrder` → `Module 4: SD2 Lặp & Alpha Blending 5 px`).
 - **Dự phòng an toàn khi rớt mạng / lỗi GPU**:
-  - Có nút phụ **`⚡ Xem kết quả chạy sẵn (Dự phòng khi mất mạng / lỗi GPU)`** và cơ chế `Auto-Fallback` tự động chuyển sang kết quả lưu sẵn nếu quá trình suy luận gặp sự cố mạng hoặc thiếu VRAM.
+  - Có nút phụ **`⚡ Xem kết quả chạy sẵn (Dự phòng)`** và cơ chế `Auto-Fallback` tự động đọc từ `demo_assets/` hoặc `kq/` / `runs/` trên Google Drive.
 """
 
 CELLS = [
@@ -24,14 +25,14 @@ CELLS = [
     ),
     (
         "code",
-        '''# Ô 1. Kiểm tra phần cứng GPU & cấu hình chế độ chạy trực tiếp từ đầu (Mặc định)
+        '''# Ô 1. Kiểm tra phần cứng GPU & gắn Google Drive (để nạp toàn bộ 820+ ảnh từ cocoa.zip nếu có)
 import os, sys, subprocess, shutil, json
 from pathlib import Path
 
 # Mặc định True: Nạp đầy đủ trọng số mô hình để CHẠY TRỰC TIẾP TỪ ĐẦU trên GPU cho mọi mẫu được chọn.
-# Chỉ đặt False nếu mất mạng hoàn toàn và chỉ muốn mở nhanh chế độ dự phòng.
 ENABLE_LIVE_GPU_MODELS = True
-MOUNT_GOOGLE_DRIVE = False  # Tùy chọn: Đặt True nếu muốn gắn Google Drive.
+# Mặc định True trên Colab để tự động tìm cocoa.zip & runs/ trên Google Drive (nếu bỏ qua vẫn dùng được 30 mẫu GitHub).
+MOUNT_GOOGLE_DRIVE = True
 
 os.environ["MPLBACKEND"] = "Agg"
 os.environ["PYTHONUNBUFFERED"] = "1"
@@ -45,17 +46,17 @@ if shutil.which("nvidia-smi"):
 else:
     print("[Notice] Không phát hiện GPU CUDA -> Khi chạy trên giao diện, hệ thống sẽ tự động dùng chế độ Dự phòng.")
 
-if MOUNT_GOOGLE_DRIVE:
+if MOUNT_GOOGLE_DRIVE and Path("/content").is_dir() and not Path("/content/drive/MyDrive").is_dir():
     try:
         from google.colab import drive
         drive.mount("/content/drive")
     except Exception as exc:
-        print("[Notice] Bỏ qua mount Drive:", exc)
+        print("[Notice] Không gắn Google Drive (sẽ dùng 30 mẫu tích hợp sẵn trong GitHub):", exc)
 ''',
     ),
     (
         "code",
-        '''# Ô 2. Đồng bộ mã nguồn & kiểm tra danh mục 30 mẫu COCO-A chuẩn bị sẵn
+        '''# Ô 2. Đồng bộ mã nguồn & nạp toàn bộ Dataset COCO-A (820+ mẫu từ cocoa.zip / cocoa/ + 30 mẫu tiêu biểu)
 import importlib
 
 REPO_URL = "https://github.com/tbaouit/CS331.R11-Computer-Vision-Project.git"
@@ -78,21 +79,29 @@ if Path("/content").is_dir():
 if str(PROJECT) not in sys.path:
     sys.path.insert(0, str(PROJECT))
 
-# Xóa cache module cũ trong RAM để đảm bảo nạp đúng phiên bản mới nhất trên đĩa
 for _k in list(sys.modules):
     if _k == "src" or _k.startswith(("src.", "ram", "groundingdino", "GroundingDINO")):
         sys.modules.pop(_k, None)
 
-from src.demo.gradio_app import _ensure_clean_runtime_and_orjson, load_demo_catalog
+from src.demo.gradio_app import _ensure_clean_runtime_and_orjson, discover_cocoa_dataset_root, load_full_dataset_catalog
 
 _ensure_clean_runtime_and_orjson()
-catalog = load_demo_catalog()
-print(f"Đã chuẩn bị sẵn {len(catalog)} mẫu COCO-A tại: {PROJECT / 'demo_assets/cocoa_demo_15'}\\n")
-print(f"{'#':<4} {'Sample ID':<28} {'Lớp (c)':<14} {'Che khuất':<14} {'Ghi chú'}")
-print("-" * 95)
-for item in catalog:
+cocoa_dir = discover_cocoa_dataset_root()
+catalog = load_full_dataset_catalog(cocoa_root=cocoa_dir)
+curated_n = sum(1 for x in catalog if x.get("is_curated"))
+print(f"Tổng số mẫu sẵn sàng chọn trên giao diện: {len(catalog)} mẫu ({curated_n} mẫu tiêu biểu + {len(catalog) - curated_n} mẫu Dataset mở rộng)")
+if cocoa_dir is not None:
+    print(f"Nguồn Dataset đầy đủ: {cocoa_dir}\\n")
+else:
+    print("[Tip] Đặt tệp cocoa.zip tại /content/drive/MyDrive/CS331/cocoa.zip (hoặc amodal_project/cocoa.zip) để mở khóa toàn bộ 820+ ảnh.\\n")
+
+print(f"{'#':<5} {'Sample ID':<28} {'Lớp (c)':<14} {'Che khuất':<14} {'Ghi chú'}")
+print("-" * 96)
+for item in catalog[:15]:
     occ_str = f"{item['hidden_pct']:.1f}% ({item['tier']})"
-    print(f"{item['index']:02d}   {item['sample_id']:<28} {item['label']:<14} {occ_str:<14} {item['badge']}")
+    print(f"{item['index']:03d}   {item['sample_id']:<28} {item['label']:<14} {occ_str:<14} {item['badge']}")
+if len(catalog) > 15:
+    print(f"... và {len(catalog) - 15} mẫu khác trong Dataset (có thể tìm kiếm & phân trang trực tiếp trên Gradio).")
 ''',
     ),
     (
@@ -115,7 +124,7 @@ try:
             "fairscale", "addict", "yapf", "easydict", "ftfy", "gdown", "omegaconf", "pycocotools", "timm"
         )
     else:
-        sh(sys.executable, "-m", "pip", "install", "-q", "gradio>=4.44.0", "Pillow", "numpy")
+        sh(sys.executable, "-m", "pip", "install", "-q", "gradio>=4.44.0", "Pillow", "numpy", "pycocotools")
 except Exception as exc:
     print(f"[Fallback Warning] Lỗi mạng khi cài gói phụ thuộc ({exc}) -> Thử cài gói tối thiểu cho Gradio...")
     try:
@@ -123,7 +132,6 @@ except Exception as exc:
     except Exception as inner_exc:
         print(f"[Notice] Giữ nguyên các gói sẵn có trong môi trường ({inner_exc}).")
 
-# Xóa cache transformers/diffusers cũ (5.x) trong RAM nếu Colab đã import sẵn trước đó
 for _k in list(sys.modules):
     if _k == "src" or _k.startswith(("src.", "transformers", "diffusers", "ram", "groundingdino", "GroundingDINO")):
         sys.modules.pop(_k, None)
@@ -165,27 +173,29 @@ RUNTIME = DemoRuntime()
 if ENABLE_LIVE_GPU_MODELS and RUNTIME.device == "cuda":
     try:
         RUNTIME.preload_for_live_gpu(warm_metrics=True)
-        print("[Ready] Đã nạp xong toàn bộ mô hình GPU! Sẵn sàng CHẠY TRỰC TIẾP TỪ ĐẦU cho cả 30 mẫu.")
+        print(f"[Ready] Đã nạp xong toàn bộ mô hình GPU! Sẵn sàng CHẠY TRỰC TIẾP TỪ ĐẦU cho cả {len(RUNTIME.catalog)} mẫu.")
     except Exception as exc:
         print(f"[Fallback Warning] Không thể nạp trước toàn bộ mô hình GPU ({type(exc).__name__}: {exc}).")
         print("[Ready] Bạn vẫn có thể mở Ô 5 để chạy thử hoặc dùng nút « Xem kết quả chạy sẵn (Dự phòng) ».")
 else:
-    print(f"[Ready] DemoRuntime sẵn sàng ({len(RUNTIME.catalog)} mẫu chuẩn bị sẵn; hỗ trợ chế độ Dự phòng khi không có GPU).")
+    print(f"[Ready] DemoRuntime sẵn sàng ({len(RUNTIME.catalog)} mẫu; hỗ trợ chế độ Dự phòng khi không có GPU).")
 ''',
     ),
     (
         "code",
-        '''# Ô 4. Kiểm tra tính toàn vẹn của 30 mẫu đầu vào & dữ liệu dự phòng trước khi mở giao diện
+        '''# Ô 4. Kiểm tra nhanh tính toàn vẹn của danh mục Dataset trước khi mở giao diện
 inp_check = RUNTIME.load_sample_inputs(RUNTIME.catalog[0])
-print(f"Tổng số mẫu chuẩn bị sẵn : {len(RUNTIME.catalog)} mẫu (10 Nhẹ + 10 TB + 10 Nặng)")
+last_check = RUNTIME.load_sample_inputs(RUNTIME.catalog[-1])
+print(f"Tổng số mẫu sẵn sàng chọn : {len(RUNTIME.catalog)} mẫu ({RUNTIME.curated_count} mẫu tiêu biểu + {len(RUNTIME.catalog) - RUNTIME.curated_count} mẫu Dataset)")
 print(f"Thiết bị thực thi hiện tại: {RUNTIME.device.upper()}")
-print(f"Mẫu mặc định #01          : {RUNTIME.catalog[0]['sample_id']} ({RUNTIME.catalog[0]['label']}) — shape={inp_check['input_rgb'].shape}")
+print(f"Mẫu đầu (#001)            : {RUNTIME.catalog[0]['sample_id']} ({RUNTIME.catalog[0]['label']}) — shape={inp_check['input_rgb'].shape}")
+print(f"Mẫu cuối (#{len(RUNTIME.catalog):03d})           : {RUNTIME.catalog[-1]['sample_id']} ({RUNTIME.catalog[-1]['label']}) — shape={last_check['input_rgb'].shape}")
 print("-> Chạy tiếp Ô 5 để mở giao diện Đen Trắng Hiện Đại và bấm « ▶ CHẠY TRỰC TIẾP TỪ ĐẦU (GPU) ».")
 ''',
     ),
     (
         "code",
-        '''# Ô 5. Khởi chạy Giao diện Gradio Blocks (Theme Đen Trắng Hiện Đại • Mặc định chạy trực tiếp từ đầu)
+        '''# Ô 5. Khởi chạy Giao diện Gradio Blocks (Toàn bộ Dataset COCO-A • Mặc định chạy trực tiếp từ đầu)
 for _k in list(sys.modules):
     if _k.startswith("src.demo"):
         sys.modules.pop(_k, None)
@@ -195,7 +205,6 @@ _ensure_clean_runtime_and_orjson()
 if "RUNTIME" not in globals() or RUNTIME is None:
     RUNTIME = DemoRuntime()
 demo = build_demo_app(RUNTIME)
-# queue(max_size=5) khóa hàng đợi an toàn khi chạy trực tiếp trên GPU.
 demo.launch(
     share=True,
     inline=True,

@@ -16,6 +16,7 @@ from src.demo.gradio_app import (
     filter_catalog_entries,
     format_sample_choice,
     load_demo_catalog,
+    paginate_gallery_entries,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -141,6 +142,33 @@ class TestGradioDemo(unittest.TestCase):
         )
         self.assertTrue(p_steps[-1][3]["done"])
         self.assertTrue(all(d.startswith("[Proposed") for d in prop_descs))
+
+    def test_full_dataset_catalog_loads_all_cocoa_images_and_supports_search_and_pagination(self):
+        rt = DemoRuntime(include_full_dataset=True)
+        self.assertEqual(rt.curated_count, 30)
+        if (ROOT / "cocoa" / "cocoa_annotations.json").is_file() or (ROOT / "kq" / "propose").is_dir():
+            self.assertGreaterEqual(len(rt.catalog), 820)
+            # Test lazy RLE mask decoding and dynamic kq backup on the last full-dataset sample (#821)
+            ext_entry = rt.catalog[-1]
+            self.assertFalse(ext_entry.get("is_curated", False))
+            ext_inputs = rt.load_sample_inputs(ext_entry)
+            self.assertEqual(ext_inputs["input_rgb"].ndim, 3)
+            self.assertTrue(ext_inputs["vis_mask"].any())
+            self.assertTrue(ext_inputs["occ_mask"].any())
+
+            ext_choice = format_sample_choice(ext_entry)
+            ext_steps = list(rt.run_comparison_stream(ext_choice, seed=42, live_gpu=False))
+            self.assertGreaterEqual(len(ext_steps), 3)
+            self.assertIsInstance(ext_steps[-1][0], np.ndarray)
+            self.assertIsInstance(ext_steps[-1][1], np.ndarray)
+
+        curated_only = filter_catalog_entries(rt.catalog, "★ Tuyển chọn (30)")
+        self.assertEqual(len(curated_only), 30)
+        searched = filter_catalog_entries(rt.catalog, "Tất cả", search_query="sofa")
+        self.assertGreaterEqual(len(searched), 1)
+        page_items, cur_p, total_p, page_txt = paginate_gallery_entries(rt.catalog, page=1, page_size=30)
+        self.assertLessEqual(len(page_items), 30)
+        self.assertIn("Trang", page_txt)
 
     def test_demo_colab_notebook_is_valid_and_compiles(self):
         nb_path = ROOT / "notebooks" / "Amodal_Demo_Gradio_Colab.ipynb"

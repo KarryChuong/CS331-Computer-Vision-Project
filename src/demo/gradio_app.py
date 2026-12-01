@@ -12,8 +12,11 @@ from __future__ import annotations
 from datetime import date, datetime
 import gc
 import json
+import os
 from pathlib import Path
 import queue
+import random
+import re
 import sys
 import tempfile
 import threading
@@ -164,6 +167,7 @@ def _ensure_clean_runtime_and_orjson() -> None:
 
 _ensure_clean_runtime_and_orjson()
 
+from src.data.cocoa_loader import decode_mask
 from src.eval.appearance_metrics import compute_visible_appearance_metrics
 from src.eval.metrics import compute_appearance_coherence_metrics
 from src.models.memory_manager import FoundationModels
@@ -172,6 +176,62 @@ from src.pipelines.proposed import Proposed, _SCENE_BACKGROUND_TAGS
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DEMO_DIR = ROOT / "demo_assets" / "cocoa_demo_15"
+GALLERY_PAGE_SIZE = 30
+
+_SYNONYM_GROUPS = (
+    {"bicycle", "bycycle", "bike", "cycle"},
+    {"sofa", "couch", "settee"},
+    {"television", "tv", "monitor", "display", "screen"},
+    {"refrigerator", "fridge"},
+    {"laptop", "computer", "computeer", "notebook"},
+    {"parasol", "umbrella"},
+    {"toilet", "comode", "commode", "toillet", "wc"},
+    {"plate", "dish", "bowl", "tray", "salver", "platter", "container", "contatiner"},
+    {"pot", "jar", "vessel", "pan", "kettle", "tub"},
+    {"cabinet", "cupboard", "shelf", "drawer", "wardrobe", "rack"},
+    {"napkin", "towel", "tissue", "cloth"},
+    {"car", "automobile", "vehicle", "van", "jeep", "truck", "bus"},
+    {"motorcycle", "motorbike", "bike", "scooter"},
+    {"toy", "bear", "teddy", "doll"},
+    {"table", "desk", "diningtable", "counter"},
+    {"chair", "bench", "seat", "stool", "loungechair"},
+    {"person", "man", "woman", "women", "boy", "girl", "baby", "child"},
+    {"house", "building", "buildings", "church", "clocktower", "tower"},
+    {"plant", "tree", "trees", "bush", "flower", "flowers", "branch"},
+    {"bag", "backpack", "suitcase", "briefcase", "handbag", "packet"},
+)
+
+
+def _norm_label(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", (text or "").lower())
+
+
+def _is_synonym_match(name_norm: str, hint_norm: str) -> bool:
+    if not name_norm or not hint_norm:
+        return False
+    for group in _SYNONYM_GROUPS:
+        if any(g in name_norm or name_norm in g for g in group) and any(
+            g in hint_norm or hint_norm in g for g in group
+        ):
+            return True
+    return False
+
+
+def _region_match_score(region: dict[str, Any], hint_norm: str, is_exact: bool) -> tuple[int, int, int, float]:
+    name_norm = _norm_label(region.get("name", ""))
+    occ_rate = float(region.get("occlude_rate") or 0.0)
+    is_occluded = 1 if occ_rate > 0.0 else 0
+    is_fg = 0 if (name_norm in _SCENE_BACKGROUND_TAGS or region.get("is_stuff") or region.get("isStuff")) else 1
+    area = float(region.get("area") or 0.0)
+    if is_exact or (hint_norm and name_norm == hint_norm):
+        tier = 3
+    elif hint_norm and name_norm and (
+        name_norm in hint_norm or hint_norm in name_norm or _is_synonym_match(name_norm, hint_norm)
+    ):
+        tier = 2
+    else:
+        tier = 1
+    return (tier, is_fg, is_occluded, area)
 
 
 def _now_hms() -> str:
@@ -179,7 +239,7 @@ def _now_hms() -> str:
 
 
 def load_demo_catalog(demo_dir: Path | str = DEFAULT_DEMO_DIR) -> list[dict[str, Any]]:
-    """Load the 15 curated COCO-A samples from `demo_assets/cocoa_demo_15/catalog.json`."""
+    """Load the 30 curated COCO-A showcase samples from `demo_assets/cocoa_demo_15/catalog.json`."""
     base = Path(demo_dir)
     catalog_path = base / "catalog.json"
     if not catalog_path.is_file():
@@ -188,8 +248,202 @@ def load_demo_catalog(demo_dir: Path | str = DEFAULT_DEMO_DIR) -> list[dict[str,
         )
     items = json.loads(catalog_path.read_text(encoding="utf-8"))
     for item in items:
-        item["_dir"] = str(base / item["sample_id"])
+        sdir = base / item["sample_id"]
+        item["_dir"] = str(sdir)
+        item["_thumb_path"] = str(sdir / "input.png")
+        item["is_curated"] = True
     return items
+
+
+def discover_cocoa_dataset_root() -> Path | None:
+    """Auto-discover unpacked COCO-A folder (`cocoa_annotations.json`) or unpack `cocoa.zip` if present."""
+    env_dir = os.environ.get("CS331_COCOA_DIR")
+    candidates: list[Path] = []
+    if env_dir:
+        candidates.append(Path(env_dir))
+    candidates.extend([ROOT / "cocoa", Path("/content/cs331/cocoa"), Path("/content/cocoa")])
+    for cache_parent in (ROOT / "dataset" / "named_cache", Path("/content/cs331/dataset/named_cache")):
+        if cache_parent.is_dir():
+            for child in sorted(cache_parent.iterdir()):
+                if child.is_dir():
+                    candidates.append(child)
+    for cand in candidates:
+        if (cand / "cocoa_annotations.json").is_file():
+            return cand
+
+    zip_candidates = [
+        ROOT / "cocoa.zip",
+        Path("/content/cocoa.zip"),
+        Path("/content/drive/MyDrive/CS331/cocoa.zip"),
+        Path("/content/drive/MyDrive/amodal_project/cocoa.zip"),
+        Path("/content/drive/MyDrive/cocoa.zip"),
+    ]
+    for zpath in zip_candidates:
+        if zpath.is_file():
+            try:
+                from scripts.mount_cocoa_zip import unpack
+
+                unpacked = unpack(zpath, ROOT / "dataset" / "named_cache")
+                if (unpacked / "cocoa_annotations.json").is_file():
+                    return unpacked
+            except Exception:
+                continue
+    return None
+
+
+def discover_saved_runs_pairs() -> list[tuple[Path, Path]]:
+    """Find available `(baseline_runs_dir, proposed_runs_dir)` pairs locally (`kq/`) or on Google Drive (`runs/`)."""
+    pairs: list[tuple[Path, Path]] = []
+    for p_name in ("propose", "proposed"):
+        b_kq = ROOT / "kq" / "baseline"
+        p_kq = ROOT / "kq" / p_name
+        if b_kq.is_dir() and p_kq.is_dir():
+            pairs.append((b_kq, p_kq))
+
+    run_roots = [
+        ROOT / "outputs" / "runs",
+        Path("/content/drive/MyDrive/CS331/results/cocoa_openworld_amodal/batch_full/runs"),
+        Path("/content/drive/MyDrive/amodal_project/results/cocoa_openworld_amodal/batch_full/runs"),
+    ]
+    for rroot in run_roots:
+        b_parent = rroot / "baseline"
+        p_parent = rroot / "proposed"
+        if b_parent.is_dir() and p_parent.is_dir():
+            b_profs = [d for d in sorted(b_parent.iterdir()) if d.is_dir()]
+            p_profs = [d for d in sorted(p_parent.iterdir()) if d.is_dir()]
+            for bp in b_profs:
+                for pp in p_profs:
+                    pairs.append((bp, pp))
+    return pairs
+
+
+def _tier_from_ratio(occ_ratio: float) -> str:
+    if occ_ratio < 0.20:
+        return "Nhẹ"
+    if occ_ratio <= 0.50:
+        return "TB"
+    return "Nặng"
+
+
+def load_full_dataset_catalog(
+    demo_dir: Path | str = DEFAULT_DEMO_DIR,
+    cocoa_root: Path | None = None,
+    runs_pairs: list[tuple[Path, Path]] | None = None,
+) -> list[dict[str, Any]]:
+    """Combine the 30 curated showcase samples with ALL remaining samples in the COCO-A dataset."""
+    catalog = load_demo_catalog(demo_dir)
+    seen_ids = {item["sample_id"] for item in catalog}
+    next_idx = len(catalog) + 1
+
+    active_cocoa = cocoa_root if cocoa_root is not None else discover_cocoa_dataset_root()
+    active_runs = runs_pairs if runs_pairs is not None else discover_saved_runs_pairs()
+
+    if active_cocoa is not None and (active_cocoa / "cocoa_annotations.json").is_file():
+        data = json.loads((active_cocoa / "cocoa_annotations.json").read_bytes())
+        images = {im["id"]: im for im in data["images"]}
+        used_keys: set[tuple[Any, ...]] = set()
+        selected_raw: list[dict[str, Any]] = []
+        ordered_anns = sorted(
+            data["annotations"],
+            key=lambda a: (0 if images[a["image_id"]].get("exact_candidates") else 1, a["id"]),
+        )
+        for ann in ordered_anns:
+            im = images[ann["image_id"]]
+            img_path = (active_cocoa / im["file_name"]).resolve()
+            if not img_path.is_file():
+                continue
+            source_ann = ann.get("source_annotation_id", ann["id"])
+            exact = im.get("exact_candidates") or []
+            hint_norm = _norm_label(im.get("object_hint", ""))
+            ranked = []
+            for r_idx, region in enumerate(ann["regions"]):
+                occ_rate = float(region.get("occlude_rate") or 0.0)
+                if not region.get("visible_mask") or not region.get("name", "").strip() or occ_rate <= 0.0:
+                    continue
+                is_exact = [source_ann, r_idx] in exact
+                score = _region_match_score(region, hint_norm, is_exact)
+                key = (im["split"], im.get("source_filename", im["file_name"]), source_ann, r_idx)
+                ranked.append((score, key, r_idx, region, occ_rate))
+            ranked.sort(key=lambda x: x[0], reverse=True)
+            for _, key, r_idx, region, occ_rate in ranked:
+                if key in used_keys:
+                    continue
+                used_keys.add(key)
+                sid = f"{im['split']}_{im['id']:012d}_a{ann['id']}_r{r_idx:03d}"
+                selected_raw.append(
+                    {
+                        "sample_id": sid,
+                        "label": region["name"].strip(),
+                        "tier": _tier_from_ratio(occ_rate),
+                        "badge": f"Dataset {im['split']} • {im['file_name']}",
+                        "is_failure": False,
+                        "is_curated": False,
+                        "height": int(im["height"]),
+                        "width": int(im["width"]),
+                        "hidden_ratio": round(occ_rate, 4),
+                        "hidden_pct": round(occ_rate * 100.0, 1),
+                        "_image_path": str(img_path),
+                        "_thumb_path": str(img_path),
+                        "_region": region,
+                    }
+                )
+                break
+
+        random.Random(42).shuffle(selected_raw)
+        for raw_item in selected_raw:
+            if raw_item["sample_id"] in seen_ids:
+                continue
+            seen_ids.add(raw_item["sample_id"])
+            raw_item["index"] = next_idx
+            next_idx += 1
+            catalog.append(raw_item)
+        return catalog
+
+    # Fallback full-dataset discovery via pre-saved run folders (`kq/` or Drive `runs/`) if cocoa.zip not unpacked
+    for _, p_root in active_runs:
+        if not p_root.is_dir():
+            continue
+        for s_folder in sorted(p_root.iterdir()):
+            sid = s_folder.name
+            if not s_folder.is_dir() or sid == "evaluation" or sid in seen_ids:
+                continue
+            job_dirs = [d for d in s_folder.iterdir() if d.is_dir() and (d / "input.png").is_file()]
+            if not job_dirs:
+                continue
+            jdir = job_dirs[0]
+            s_meta: dict[str, Any] = {}
+            if (jdir / "sample.json").is_file():
+                try:
+                    s_meta = json.loads((jdir / "sample.json").read_text(encoding="utf-8"))
+                except Exception:
+                    s_meta = {}
+            label = str(s_meta.get("name") or s_meta.get("category") or "object").strip()
+            occ_rate = float(s_meta.get("hidden_ratio") or 0.25)
+            h_val = int(s_meta.get("height") or 480)
+            w_val = int(s_meta.get("width") or 640)
+            split_tag = sid.split("_", 1)[0]
+            seen_ids.add(sid)
+            catalog.append(
+                {
+                    "index": next_idx,
+                    "sample_id": sid,
+                    "label": label,
+                    "tier": _tier_from_ratio(occ_rate),
+                    "badge": f"Dataset {split_tag}",
+                    "is_failure": False,
+                    "is_curated": False,
+                    "height": h_val,
+                    "width": w_val,
+                    "hidden_ratio": round(occ_rate, 4),
+                    "hidden_pct": round(occ_rate * 100.0, 1),
+                    "_p_job_dir": str(jdir),
+                    "_thumb_path": str(jdir / "input.png"),
+                }
+            )
+            next_idx += 1
+        break
+
+    return catalog
 
 
 def format_sample_choice(entry: dict[str, Any]) -> str:
@@ -200,18 +454,63 @@ def format_sample_choice(entry: dict[str, Any]) -> str:
 def filter_catalog_entries(
     catalog: list[dict[str, Any]],
     tier_filter: str = "Tất cả",
+    search_query: str = "",
 ) -> list[dict[str, Any]]:
-    """Filter curated samples by occlusion level tier."""
+    """Filter samples by tier / curated group AND optional free-text search query."""
     tf = (tier_filter or "").strip()
-    if tf.startswith("Nhẹ"):
-        return [e for e in catalog if e["tier"] == "Nhẹ"]
-    if tf.startswith("TB") or tf.startswith("Trung"):
-        return [e for e in catalog if e["tier"] == "TB"]
-    if tf.startswith("Nặng"):
-        return [e for e in catalog if e["tier"] == "Nặng"]
-    if "Slide" in tf:
-        return [e for e in catalog if "Slide" in e["badge"]]
-    return list(catalog)
+    if "Tuyển chọn" in tf or "tiêu biểu" in tf:
+        subset = [e for e in catalog if e.get("is_curated")]
+    elif tf.startswith("Nhẹ"):
+        subset = [e for e in catalog if e["tier"] == "Nhẹ"]
+    elif tf.startswith("TB") or tf.startswith("Trung"):
+        subset = [e for e in catalog if e["tier"] == "TB"]
+    elif tf.startswith("Nặng"):
+        subset = [e for e in catalog if e["tier"] == "Nặng"]
+    elif "Slide" in tf:
+        subset = [e for e in catalog if "Slide" in e["badge"]]
+    else:
+        subset = list(catalog)
+
+    q = (search_query or "").strip().lower()
+    if q:
+        subset = [
+            e
+            for e in subset
+            if q in e["label"].lower()
+            or q in e["sample_id"].lower()
+            or q in e["badge"].lower()
+            or q == f"#{e['index']}"
+            or q == f"#{e['index']:02d}"
+            or q == str(e["index"])
+        ]
+    return subset
+
+
+def paginate_gallery_entries(
+    entries: list[dict[str, Any]],
+    page: int = 0,
+    page_size: int = GALLERY_PAGE_SIZE,
+) -> tuple[list[tuple[str, str]], int, int, str]:
+    """Slice `entries` into a fast 30-image gallery page and return `(items, clamped_page, total_pages, label)`."""
+    if not entries:
+        return [], 0, 1, "Không tìm thấy mẫu khớp bộ lọc"
+    total = len(entries)
+    total_pages = max(1, (total + page_size - 1) // page_size)
+    cur = max(0, min(int(page), total_pages - 1))
+    start = cur * page_size
+    end = min(total, start + page_size)
+    page_slice = entries[start:end]
+    items = [
+        (
+            e.get("_thumb_path") or str(Path(e["_dir"]) / "input.png"),
+            f"#{e['index']:02d} {e['label']} ({e['hidden_pct']:.0f}%)",
+        )
+        for e in page_slice
+    ]
+    info_txt = (
+        f"**Trang {cur + 1} / {total_pages}** • Hiển thị mẫu thứ **{start + 1}–{end}** trên tổng **{total}** mẫu khớp lọc"
+    )
+    return items, cur, total_pages, info_txt
 
 
 def make_white_composite(rgba_or_rgb: Image.Image | np.ndarray) -> np.ndarray:
@@ -283,7 +582,7 @@ def crop_to_amodal_bbox(img_rgb: np.ndarray, amodal_mask: np.ndarray, pad_frac: 
     return img_rgb[max(0, y0 - py) : min(h, y1 + 1 + py), max(0, x0 - px) : min(w, x1 + 1 + px)].copy()
 
 
-def build_sample_info_html(entry: dict[str, Any]) -> str:
+def build_sample_info_html(entry: dict[str, Any], total_count: int = 30) -> str:
     """Render a sleek Monochrome Black & White Sample Info Card (`Thông tin mẫu`)."""
     tier_map = {
         "Nhẹ": "Nhẹ (< 20%)",
@@ -295,7 +594,7 @@ def build_sample_info_html(entry: dict[str, Any]) -> str:
     return f"""
     <div class="demo-mono-card" style="border:1.5px solid #09090b; border-radius:10px; overflow:hidden; background:#ffffff !important; color:#09090b !important;">
       <div style="background:#09090b !important; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-        <span style="font-size:14px; font-weight:800; letter-spacing:0.3px; color:#ffffff !important;">MẪU #{entry['index']:02d} / 30 • COCO-A</span>
+        <span style="font-size:14px; font-weight:800; letter-spacing:0.3px; color:#ffffff !important;">MẪU #{entry['index']:02d} / {total_count} • COCO-A</span>
         <span style="background:#ffffff !important; color:#09090b !important; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700;">
           {entry['badge']}
         </span>
@@ -647,11 +946,24 @@ def build_explainability_html(
 
 
 class DemoRuntime:
-    """Single-load runtime manager for Cache Mode and Live GPU Inference Mode."""
+    """Single-load runtime manager supporting all COCO-A dataset images + 30 curated showcase samples."""
 
-    def __init__(self, demo_dir: Path | str = DEFAULT_DEMO_DIR, device: str | None = None):
+    def __init__(
+        self,
+        demo_dir: Path | str = DEFAULT_DEMO_DIR,
+        device: str | None = None,
+        include_full_dataset: bool = True,
+    ):
         self.demo_dir = Path(demo_dir)
-        self.catalog = load_demo_catalog(self.demo_dir)
+        self.runs_pairs = discover_saved_runs_pairs()
+        self.cocoa_root = discover_cocoa_dataset_root() if include_full_dataset else None
+        if include_full_dataset:
+            self.catalog = load_full_dataset_catalog(
+                self.demo_dir, cocoa_root=self.cocoa_root, runs_pairs=self.runs_pairs
+            )
+        else:
+            self.catalog = load_demo_catalog(self.demo_dir)
+        self.curated_count = sum(1 for e in self.catalog if e.get("is_curated"))
         self.by_choice = {format_sample_choice(e): e for e in self.catalog}
         self.by_id = {e["sample_id"]: e for e in self.catalog}
         self.device = device or self._detect_device()
@@ -758,18 +1070,35 @@ class DemoRuntime:
         return fallback
 
     def load_sample_inputs(self, entry: dict[str, Any]) -> dict[str, Any]:
-        """Load `I`, `M_vis`, `M_occ`, `M_amodal` and build immediate input visualizations."""
-        sdir = Path(entry["_dir"])
-        inp = np.array(Image.open(sdir / "input.png").convert("RGB"), dtype=np.uint8)
-        vis = np.array(Image.open(sdir / "visible.png").convert("L")) > 127
-        occ = np.array(Image.open(sdir / "missing.png").convert("L")) > 127
-        amo = np.array(Image.open(sdir / "amodal.png").convert("L")) > 127
+        """Load `I`, `M_vis`, `M_occ`, `M_amodal` from curated pack, RLE dataset, or saved run dir."""
+        if entry.get("_dir") and (Path(entry["_dir"]) / "input.png").is_file():
+            sdir = Path(entry["_dir"])
+            inp = np.array(Image.open(sdir / "input.png").convert("RGB"), dtype=np.uint8)
+            vis = np.array(Image.open(sdir / "visible.png").convert("L")) > 127
+            occ = np.array(Image.open(sdir / "missing.png").convert("L")) > 127
+            amo = np.array(Image.open(sdir / "amodal.png").convert("L")) > 127
+        elif entry.get("_image_path") and entry.get("_region"):
+            inp = np.array(Image.open(entry["_image_path"]).convert("RGB"), dtype=np.uint8)
+            h, w = inp.shape[:2]
+            reg = entry["_region"]
+            amo = decode_mask(reg["segmentation"], h, w)
+            vis = decode_mask(reg["visible_mask"], h, w) if reg.get("visible_mask") is not None else amo.copy()
+            vis = vis & amo
+            occ = amo & ~vis
+        elif entry.get("_p_job_dir") and (Path(entry["_p_job_dir"]) / "input.png").is_file():
+            jdir = Path(entry["_p_job_dir"])
+            inp = np.array(Image.open(jdir / "input.png").convert("RGB"), dtype=np.uint8)
+            vis = np.array(Image.open(jdir / "visible.png").convert("L")) > 127
+            occ = np.array(Image.open(jdir / "missing.png").convert("L")) > 127
+            amo = np.array(Image.open(jdir / "amodal.png").convert("L")) > 127
+        else:
+            raise FileNotFoundError(f"Cannot locate input image/masks for sample {entry.get('sample_id')}")
 
         overlay_img = render_input_with_occ_overlay(inp, occ, vis)
         vis_white = render_visible_on_white(inp, vis)
         vis_white_crop = crop_to_amodal_bbox(vis_white, amo)
         mask_map = render_mask_map(vis, occ)
-        info_html = build_sample_info_html(entry)
+        info_html = build_sample_info_html(entry, total_count=len(self.catalog))
         return {
             "input_rgb": inp,
             "vis_mask": vis,
@@ -781,6 +1110,142 @@ class DemoRuntime:
             "info_html": info_html,
         }
 
+    def _resolve_saved_backup(
+        self,
+        entry: dict[str, Any],
+        inp: np.ndarray,
+        vis: np.ndarray,
+    ) -> dict[str, Any] | None:
+        """Resolve pre-saved Baseline + Proposed artifacts from curated pack, local `kq/`, or Google Drive `runs/`."""
+        if entry.get("_dir"):
+            sdir = Path(entry["_dir"])
+            b_png = sdir / "baseline_completion.png"
+            p_png = sdir / "proposed_completion.png"
+            if b_png.is_file() and p_png.is_file() and entry.get("baseline") and entry.get("proposed"):
+                p_saved = dict(entry["proposed"])
+                iter_paths = [
+                    sdir / fname for fname in p_saved.get("iteration_images", []) if (sdir / fname).is_file()
+                ]
+                return {
+                    "b_png": b_png,
+                    "p_png": p_png,
+                    "iter_paths": iter_paths,
+                    "b_info": dict(entry["baseline"]),
+                    "p_info": p_saved,
+                }
+
+        sid = entry["sample_id"]
+        label = entry["label"]
+        for b_root, p_root in self.runs_pairs:
+            b_sdir = b_root / sid
+            p_sdir = p_root / sid
+            if not (b_sdir.is_dir() and p_sdir.is_dir()):
+                continue
+            b_jobs = [d for d in sorted(b_sdir.iterdir()) if d.is_dir() and (d / "completion.png").is_file()]
+            p_jobs = [d for d in sorted(p_sdir.iterdir()) if d.is_dir() and (d / "completion.png").is_file()]
+            if not (b_jobs and p_jobs):
+                continue
+            b_dir, p_dir = b_jobs[0], p_jobs[0]
+            b_res = json.loads((b_dir / "result.json").read_text(encoding="utf-8")) if (b_dir / "result.json").is_file() else {}
+            p_res = json.loads((p_dir / "result.json").read_text(encoding="utf-8")) if (p_dir / "result.json").is_file() else {}
+            p_sel = (
+                json.loads((p_dir / "prompt_selection.json").read_text(encoding="utf-8"))
+                if (p_dir / "prompt_selection.json").is_file()
+                else {}
+            )
+            b_set = (
+                json.loads((b_dir / "baseline_settings.json").read_text(encoding="utf-8"))
+                if (b_dir / "baseline_settings.json").is_file()
+                else {}
+            )
+
+            def _read_app_metrics(jdir: Path) -> dict[str, float] | None:
+                cands = sorted(jdir.glob("appearance_*.json"))
+                for c in cands:
+                    try:
+                        m = json.loads(c.read_text(encoding="utf-8")).get("row", {}).get("metrics")
+                        if m and "CLIP_score" in m:
+                            return {
+                                "CLIP_score": round(float(m["CLIP_score"]), 3),
+                                "LPIPS": round(float(m["LPIPS"]), 3),
+                                "Feature_Similarity": round(float(m["Feature_Similarity"]), 3),
+                                "SSIM": round(float(m["SSIM"]), 3),
+                                "seam_mae": round(float(m["seam_mae"]), 3),
+                                "color_hist_sim": round(float(m["color_hist_sim"]), 3),
+                            }
+                    except Exception:
+                        continue
+                return None
+
+            tr = p_res.get("trace") or p_res.get("_trace") or {}
+            ram_tags = p_sel.get("ram_tags") or tr.get("ram_classes") or []
+            d_ctx = (p_sel.get("context_descriptor") or tr.get("context_descriptor") or "").strip()
+            occ_list = tr.get("occluder_classes") or []
+            if not occ_list and ram_tags:
+                q_low = label.lower()
+                occ_list = [
+                    r.strip()
+                    for r in ram_tags
+                    if r.strip()
+                    and r.strip().lower() not in _SCENE_BACKGROUND_TAGS
+                    and r.strip().lower() != q_low
+                    and q_low not in r.strip().lower()
+                ][:3]
+            med_rgb = (
+                [int(x) for x in np.median(inp[vis], axis=0).round()] if vis.any() else [255, 255, 255]
+            )
+            p_iters = tr.get("iterations") or []
+            p_prompt = (
+                p_iters[0].get("prompt")
+                if p_iters
+                else build_baseline_prompt(f"{label} ({d_ctx})" if d_ctx else label)
+            )
+            p_neg = tr.get("negative_prompt") or (
+                f"{DEFAULT_NEGATIVE_PROMPT}, {', '.join(occ_list)}" if occ_list else DEFAULT_NEGATIVE_PROMPT
+            )
+            n_iters = max(1, int(tr.get("synthesis_attempts", len(p_iters) or 1)))
+            max_iter = int(tr.get("max_iter", 3))
+            stop_reason = (
+                f"Dừng sớm sau vòng {n_iters}/{max_iter}: Không còn vùng che khuất dư (Early Stop)."
+                if n_iters < max_iter
+                else f"Hoàn tất tối đa {n_iters}/{max_iter} vòng lặp tinh chỉnh (chạm ngưỡng T_max = {max_iter})."
+            )
+            iter_paths = [
+                p_dir / f"inpainting_{si:02d}.png"
+                for si in range(1, max_iter + 1)
+                if (p_dir / f"inpainting_{si:02d}.png").is_file()
+            ]
+            b_info = {
+                "prompt": b_set.get("prompt", build_baseline_prompt(label)),
+                "negative_prompt": b_set.get("negative_prompt", DEFAULT_NEGATIVE_PROMPT),
+                "seconds": round(float(b_res.get("seconds", 3.2)), 2),
+                "peak_vram_gb": 3.8,
+                "metrics": _read_app_metrics(b_dir),
+            }
+            p_info = {
+                "ram_tags": ram_tags,
+                "context_descriptor": d_ctx,
+                "prompt": p_prompt,
+                "occluder_classes": occ_list,
+                "negative_prompt": p_neg,
+                "median_rgb": med_rgb,
+                "median_hex": "#{:02x}{:02x}{:02x}".format(*med_rgb),
+                "iterations_run": n_iters,
+                "max_iter": max_iter,
+                "stop_reason": stop_reason,
+                "seconds": round(float(p_res.get("seconds", 5.8)), 2),
+                "peak_vram_gb": 11.4,
+                "metrics": _read_app_metrics(p_dir),
+            }
+            return {
+                "b_png": b_dir / "completion.png",
+                "p_png": p_dir / "completion.png",
+                "iter_paths": iter_paths,
+                "b_info": b_info,
+                "p_info": p_info,
+            }
+        return None
+
     def run_baseline_stream(
         self,
         choice_label: str,
@@ -791,7 +1256,6 @@ class DemoRuntime:
     ) -> Generator[tuple[Any, str, dict[str, Any]], None, None]:
         """Run ONLY Baseline's own 3-step pipeline (`RGB(127)` -> static class prompt -> 1-pass SD2 Direct)."""
         entry = self.by_choice.get(choice_label) or self.catalog[0]
-        sdir = Path(entry["_dir"])
         inputs = self.load_sample_inputs(entry)
         inp = inputs["input_rgb"]
         vis = inputs["vis_mask"]
@@ -830,11 +1294,35 @@ class DemoRuntime:
         step_progress(0.15, f'[Baseline B1/B3] Điền xám RGB(127,127,127) & tạo Prompt tĩnh "{entry["label"]}"...')
         yield (None, log_text, {"done": False, "logs": list(log_buf)})
 
-        def _finish_from_backup(tag_override: str | None = None) -> tuple[np.ndarray, str, dict[str, Any]]:
-            b_saved = dict(entry["baseline"])
+        def _finish_from_backup(tag_override: str | None = None) -> tuple[np.ndarray | None, str, dict[str, Any]]:
+            bkp = self._resolve_saved_backup(entry, inp, vis)
+            if bkp is None:
+                l_txt = add_log(
+                    f"[Notice] Mẫu #{entry['index']:02d} ({entry['sample_id']}) thuộc tập mở rộng COCO-A chưa có ảnh dự phòng ngoại tuyến. "
+                    "Hãy chạy trên Colab GPU với nút « ▶ CHẠY TRỰC TIẾP TỪ ĐẦU (GPU) »."
+                )
+                bundle = {
+                    "done": True,
+                    "used_live": False,
+                    "missing_backup": True,
+                    "mode_tag": "Chưa có bản lưu ngoại tuyến",
+                    "b_crop": inputs["vis_white_crop"],
+                    "b_white_full": render_visible_on_white(inp, vis),
+                    "b_info": {
+                        "prompt": build_baseline_prompt(entry["label"]),
+                        "negative_prompt": DEFAULT_NEGATIVE_PROMPT,
+                        "seconds": 0.0,
+                        "peak_vram_gb": 0.0,
+                        "metrics": None,
+                    },
+                    "logs": list(log_buf),
+                }
+                return inputs["vis_white_crop"], l_txt, bundle
+
+            b_saved = bkp["b_info"]
             step_progress(0.65, "[Baseline B2–B3] Nạp kết quả SD2 Direct (1 lượt, 50 bước, ghép trực tiếp)...")
             time.sleep(0.05)
-            b_rgba = Image.open(sdir / "baseline_completion.png").convert("RGBA")
+            b_rgba = Image.open(bkp["b_png"]).convert("RGBA")
             b_white_full = make_white_composite(b_rgba)
             b_crop = crop_to_amodal_bbox(b_white_full, amo)
             l_txt = add_log(
@@ -918,7 +1406,6 @@ class DemoRuntime:
     ) -> Generator[tuple[Any, list[Any], str, dict[str, Any]], None, None]:
         """Run ONLY Proposed's 4-module Open-World pipeline (`RAM++/CLIP` -> `GDINO+SAM` -> `InstaOrder` -> `SD2 Iter + Blend`)."""
         entry = self.by_choice.get(choice_label) or self.catalog[0]
-        sdir = Path(entry["_dir"])
         inputs = self.load_sample_inputs(entry)
         inp = inputs["input_rgb"]
         vis = inputs["vis_mask"]
@@ -941,7 +1428,41 @@ class DemoRuntime:
         use_live = bool(live_gpu) and (not force_backup) and (self.device == "cuda")
 
         def _stream_proposed_backup(tag_override: str | None = None):
-            p_saved = dict(entry["proposed"])
+            bkp = self._resolve_saved_backup(entry, inp, vis)
+            if bkp is None:
+                med_rgb = [int(x) for x in np.median(inp[vis], axis=0).round()] if vis.any() else [255, 255, 255]
+                l_txt = add_log(
+                    "[Notice] Mẫu mở rộng chưa có ảnh Proposed lưu sẵn ngoại tuyến -> Cần GPU CUDA để chạy trực tiếp từ đầu."
+                )
+                bundle = {
+                    "done": True,
+                    "used_live": False,
+                    "missing_backup": True,
+                    "tag_override": "Chưa có bản lưu ngoại tuyến",
+                    "p_crop": inputs["vis_white_crop"],
+                    "p_white_full": render_visible_on_white(inp, vis),
+                    "p_info": {
+                        "ram_tags": [],
+                        "context_descriptor": "",
+                        "prompt": build_baseline_prompt(entry["label"]),
+                        "occluder_classes": [],
+                        "negative_prompt": DEFAULT_NEGATIVE_PROMPT,
+                        "median_rgb": med_rgb,
+                        "median_hex": "#{:02x}{:02x}{:02x}".format(*med_rgb),
+                        "iterations_run": 0,
+                        "max_iter": 3,
+                        "stop_reason": "Chưa chạy suy luận GPU trên mẫu mở rộng này.",
+                        "seconds": 0.0,
+                        "peak_vram_gb": 0.0,
+                        "metrics": None,
+                    },
+                    "iter_gallery": [],
+                    "logs": list(log_buf),
+                }
+                yield (inputs["vis_white_crop"], [], l_txt, bundle)
+                return
+
+            p_saved = bkp["p_info"]
             step_progress(0.25, "[Proposed M1/M4] Module 1: RAM++ & CLIP lọc ngữ cảnh mở...")
             time.sleep(0.05)
             n_tags = len(p_saved["ram_tags"])
@@ -961,7 +1482,7 @@ class DemoRuntime:
 
             step_progress(0.85, "[Proposed M4/M4] Module 4: SD2 Inpainting lặp & Alpha Blending biên 5 px...")
             time.sleep(0.05)
-            p_rgba = Image.open(sdir / "proposed_completion.png").convert("RGBA")
+            p_rgba = Image.open(bkp["p_png"]).convert("RGBA")
             p_white_full = make_white_composite(p_rgba)
             p_crop = crop_to_amodal_bbox(p_white_full, amo)
             med_tuple = tuple(p_saved["median_rgb"])
@@ -974,8 +1495,7 @@ class DemoRuntime:
             )
 
             iter_gallery = []
-            for idx_it, fname in enumerate(p_saved.get("iteration_images", []), start=1):
-                ipath = sdir / fname
+            for idx_it, ipath in enumerate(bkp["iter_paths"], start=1):
                 if ipath.is_file():
                     iter_gallery.append(
                         (np.array(Image.open(ipath).convert("RGB")), f"Vòng lặp {idx_it}/{p_saved['max_iter']}")
@@ -1076,10 +1596,16 @@ class DemoRuntime:
                 assert p_out is not None
                 p_vram = self._peak_vram_gb(fallback=11.4)
                 tr = p_out.get("_trace", {})
-                classes = tr.get("ram_classes") or entry["proposed"]["ram_tags"]
-                d_ctx = tr.get("context_descriptor") if "context_descriptor" in tr else entry["proposed"]["context_descriptor"]
-                occ_classes = tr.get("occluder_classes") or entry["proposed"]["occluder_classes"]
-                med_rgb = tr.get("median_rgb") or entry["proposed"]["median_rgb"]
+                p_defaults = entry.get("proposed") or {}
+                default_med = [int(x) for x in np.median(inp[vis], axis=0).round()] if vis.any() else [255, 255, 255]
+                classes = tr.get("ram_classes") or p_defaults.get("ram_tags") or []
+                d_ctx = (
+                    tr.get("context_descriptor")
+                    if "context_descriptor" in tr
+                    else p_defaults.get("context_descriptor", "")
+                )
+                occ_classes = tr.get("occluder_classes") or p_defaults.get("occluder_classes") or []
+                med_rgb = tr.get("median_rgb") or p_defaults.get("median_rgb") or default_med
                 n_iters = int(tr.get("synthesis_attempts", 1))
                 max_iter = int(tr.get("max_iter", 3))
                 stop_reason = (
@@ -1110,7 +1636,11 @@ class DemoRuntime:
                     iter_gallery.append((p_crop, f"Vòng lặp 1/{max_iter}"))
 
                 iters_tr = tr.get("iterations") or []
-                p_prompt = iters_tr[0].get("prompt") if iters_tr else entry["proposed"]["prompt"]
+                p_prompt = (
+                    iters_tr[0].get("prompt")
+                    if iters_tr
+                    else p_defaults.get("prompt") or build_baseline_prompt(f"{entry['label']} ({d_ctx})" if d_ctx else entry["label"])
+                )
                 p_neg = tr.get("negative_prompt") or (
                     f"{DEFAULT_NEGATIVE_PROMPT}, {', '.join(occ_classes)}" if occ_classes else DEFAULT_NEGATIVE_PROMPT
                 )
@@ -1170,12 +1700,20 @@ class DemoRuntime:
             log_buf.append(f"[{_now_hms()}] {msg}")
             return "\n".join(log_buf)
 
-        b_info = dict(b_bundle.get("b_info") or entry["baseline"])
-        p_info = dict(p_bundle.get("p_info") or entry["proposed"])
+        b_info = dict(b_bundle.get("b_info") or entry.get("baseline") or {})
+        p_info = dict(p_bundle.get("p_info") or entry.get("proposed") or {})
         b_crop = b_bundle.get("b_crop")
         p_crop = p_bundle.get("p_crop")
         b_white_full = b_bundle.get("b_white_full")
         p_white_full = p_bundle.get("p_white_full")
+
+        if b_bundle.get("missing_backup") or p_bundle.get("missing_backup"):
+            wait_html = build_waiting_card_html(
+                "MẪU MỞ RỘNG CHƯA CÓ BẢN LƯU NGOẠI TUYẾN",
+                "Trên Google Colab có GPU, hãy nhấn « ▶ CHẠY TRỰC TIẾP TỪ ĐẦU (GPU) » để thực thi trực tiếp cho mẫu này.",
+            )
+            explain_html = build_explainability_html(entry, b_info, p_info, "Chưa có dữ liệu chạy sẵn ngoại tuyến cho mẫu này.")
+            return (b_crop, p_crop), wait_html, explain_html, "Nhấn « ▶ CHẠY TRỰC TIẾP TỪ ĐẦU (GPU) » trên Colab GPU để chạy mẫu này.", "\n".join(log_buf)
 
         bm = b_info.get("metrics")
         pm = p_info.get("metrics")
@@ -1206,12 +1744,28 @@ class DemoRuntime:
                     "color_hist_sim": round(float(p_coh["color_hist_sim"]), 3),
                 }
             except Exception as exc:
-                add_log(f"[Fallback] Dùng bảng độ đo chuẩn lưu sẵn ({type(exc).__name__}: {exc}).")
-                bm = dict(entry["baseline"]["metrics"])
-                pm = dict(entry["proposed"]["metrics"])
+                add_log(f"[Fallback] Chỉ tính độ đo biên & màu nội bộ ({type(exc).__name__}: {exc}).")
+                b_coh = compute_appearance_coherence_metrics(vis, occ, b_white_full)
+                p_coh = compute_appearance_coherence_metrics(vis, occ, p_white_full)
+                bm = {
+                    "CLIP_score": 0.0,
+                    "LPIPS": 0.0,
+                    "Feature_Similarity": 0.0,
+                    "SSIM": 0.0,
+                    "seam_mae": round(float(b_coh["seam_mae"]), 3),
+                    "color_hist_sim": round(float(b_coh["color_hist_sim"]), 3),
+                }
+                pm = {
+                    "CLIP_score": 0.0,
+                    "LPIPS": 0.0,
+                    "Feature_Similarity": 0.0,
+                    "SSIM": 0.0,
+                    "seam_mae": round(float(p_coh["seam_mae"]), 3),
+                    "color_hist_sim": round(float(p_coh["color_hist_sim"]), 3),
+                }
         else:
-            bm = dict(bm or entry["baseline"]["metrics"])
-            pm = dict(pm or entry["proposed"]["metrics"])
+            bm = dict(bm or (entry.get("baseline") or {}).get("metrics") or {})
+            pm = dict(pm or (entry.get("proposed") or {}).get("metrics") or {})
 
         b_info["metrics"] = bm
         p_info["metrics"] = pm
@@ -1334,10 +1888,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
         init_log,
     ) = _build_ready_outputs(default_entry)
 
-    gallery_items = [
-        (str(Path(e["_dir"]) / "input.png"), f"#{e['index']:02d} {e['label']} ({e['hidden_pct']:.0f}%)")
-        for e in rt.catalog
-    ]
+    init_gallery_items, init_page_idx, _, init_page_info = paginate_gallery_entries(rt.catalog, page=0)
 
     css = """
     :root, body, .dark, .gradio-container, .dark .gradio-container {
@@ -1551,23 +2102,43 @@ def build_demo_app(runtime: DemoRuntime | None = None):
         )
 
         # 2. CONTROL BAR
+        tier_choices = [
+            f"Tất cả ({total_samples})",
+            f"★ Tuyển chọn ({rt.curated_count})",
+            "Nhẹ (< 20%)",
+            "TB (20–50%)",
+            "Nặng (> 50%)",
+            "★ Slide 17–18",
+        ]
         with gr.Group():
             with gr.Row(equal_height=True):
                 tier_radio = gr.Radio(
-                    choices=[f"Tất cả ({total_samples})", "Nhẹ (< 20%)", "TB (20–50%)", "Nặng (> 50%)", "★ Slide 17–18"],
-                    value=f"Tất cả ({total_samples})",
-                    label="Mức che khuất",
+                    choices=tier_choices,
+                    value=tier_choices[0],
+                    label="Nhóm mẫu & Mức che khuất",
+                    scale=4,
+                )
+                search_box = gr.Textbox(
+                    value="",
+                    placeholder="Gõ tên vật thể (vd: cat, sofa, plate), split (train/dev/test) hoặc số thứ tự...",
+                    label="Tìm kiếm nhanh trong Dataset",
                     scale=3,
                 )
+            with gr.Row(equal_height=True):
                 sample_dropdown = gr.Dropdown(
                     choices=all_choices,
                     value=default_choice,
-                    label=f"Chọn mẫu COCO-A ({total_samples} mẫu chuẩn bị sẵn)",
-                    scale=5,
+                    filterable=True,
+                    label=f"Chọn bất kỳ mẫu nào trong Dataset ({total_samples} mẫu sẵn sàng)",
+                    scale=1,
                 )
-            with gr.Accordion(f"Xem lưới {total_samples} mẫu COCO-A", open=False):
+            with gr.Accordion(f"Xem lưới ảnh trực quan Dataset COCO-A ({total_samples} ảnh • {GALLERY_PAGE_SIZE} ảnh/trang)", open=False):
+                with gr.Row(equal_height=True):
+                    prev_page_btn = gr.Button("◀ Trang trước", variant="secondary", scale=1)
+                    page_info_md = gr.Markdown(init_page_info)
+                    next_page_btn = gr.Button("Trang sau ▶", variant="secondary", scale=1)
                 sample_gallery = gr.Gallery(
-                    value=gallery_items,
+                    value=init_gallery_items,
                     label="Bấm vào ảnh để chọn mẫu đầu vào",
                     columns=6,
                     height=240,
@@ -1701,6 +2272,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 )
 
         run_ctx_state = gr.State({})
+        gallery_page_state = gr.State(init_page_idx)
 
         # --- EVENT WIRING ---
         all_reset_outputs = [
@@ -1716,21 +2288,30 @@ def build_demo_app(runtime: DemoRuntime | None = None):
             live_log_box,
         ]
 
-        def on_filter_change(tier_val: str):
-            filtered = filter_catalog_entries(rt.catalog, tier_val)
+        def on_filter_or_search_change(tier_val: str, query_val: str):
+            filtered = filter_catalog_entries(rt.catalog, tier_val, query_val)
             choices = [format_sample_choice(e) for e in filtered]
             first_choice = choices[0] if choices else default_choice
             entry = rt.by_choice.get(first_choice, default_entry)
             inp_data = rt.load_sample_inputs(entry)
             reset_outs = _build_ready_outputs(entry)
+            gal_items, cur_p, _, page_txt = paginate_gallery_entries(filtered, page=0)
             return (
                 gr.update(choices=choices, value=first_choice),
+                gal_items,
+                cur_p,
+                page_txt,
                 inp_data["overlay_img"],
                 inp_data["vis_white_crop"],
                 inp_data["mask_map"],
                 inp_data["info_html"],
                 *reset_outs,
             )
+
+        def on_page_turn(delta: int, tier_val: str, query_val: str, cur_page: int):
+            filtered = filter_catalog_entries(rt.catalog, tier_val, query_val)
+            gal_items, new_p, _, page_txt = paginate_gallery_entries(filtered, page=int(cur_page or 0) + delta)
+            return gal_items, new_p, page_txt
 
         def on_sample_select(choice_val: str):
             entry = rt.by_choice.get(choice_val, default_entry)
@@ -1744,10 +2325,14 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 *reset_outs,
             )
 
-        def on_gallery_click(evt: gr.SelectData):
-            idx = int(evt.index) if evt and evt.index is not None else 0
-            idx = max(0, min(len(rt.catalog) - 1, idx))
-            entry = rt.catalog[idx]
+        def on_gallery_click(tier_val: str, query_val: str, cur_page: int, evt: gr.SelectData):
+            filtered = filter_catalog_entries(rt.catalog, tier_val, query_val)
+            if not filtered:
+                filtered = rt.catalog
+            local_idx = int(evt.index) if evt and evt.index is not None else 0
+            global_idx = int(cur_page or 0) * GALLERY_PAGE_SIZE + local_idx
+            global_idx = max(0, min(len(filtered) - 1, global_idx))
+            entry = filtered[global_idx]
             choice_str = format_sample_choice(entry)
             inp_data = rt.load_sample_inputs(entry)
             reset_outs = _build_ready_outputs(entry)
@@ -1880,10 +2465,42 @@ def build_demo_app(runtime: DemoRuntime | None = None):
                 slider_out = slider_pair
             return (prop_done_html, slider_out, metrics_html, explain_html, auto_sum, final_log)
 
+        filter_outputs = [
+            sample_dropdown,
+            sample_gallery,
+            gallery_page_state,
+            page_info_md,
+            in_overlay_img,
+            in_vis_img,
+            in_mask_img,
+            sample_info_html,
+            *all_reset_outputs,
+        ]
+
         tier_radio.change(
-            fn=on_filter_change,
-            inputs=[tier_radio],
-            outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_reset_outputs],
+            fn=on_filter_or_search_change,
+            inputs=[tier_radio, search_box],
+            outputs=filter_outputs,
+        )
+
+        search_box.change(
+            fn=on_filter_or_search_change,
+            inputs=[tier_radio, search_box],
+            outputs=filter_outputs,
+        )
+
+        prev_page_btn.click(
+            fn=lambda t, q, p: on_page_turn(-1, t, q, p),
+            inputs=[tier_radio, search_box, gallery_page_state],
+            outputs=[sample_gallery, gallery_page_state, page_info_md],
+            show_progress="hidden",
+        )
+
+        next_page_btn.click(
+            fn=lambda t, q, p: on_page_turn(1, t, q, p),
+            inputs=[tier_radio, search_box, gallery_page_state],
+            outputs=[sample_gallery, gallery_page_state, page_info_md],
+            show_progress="hidden",
         )
 
         sample_dropdown.change(
@@ -1894,7 +2511,7 @@ def build_demo_app(runtime: DemoRuntime | None = None):
 
         sample_gallery.select(
             fn=on_gallery_click,
-            inputs=None,
+            inputs=[tier_radio, search_box, gallery_page_state],
             outputs=[sample_dropdown, in_overlay_img, in_vis_img, in_mask_img, sample_info_html, *all_reset_outputs],
         )
 
